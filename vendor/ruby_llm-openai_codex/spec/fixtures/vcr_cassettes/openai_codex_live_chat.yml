@@ -1,0 +1,138 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://chatgpt.com/backend-api/codex/responses
+    body:
+      encoding: UTF-8
+      string: '{"model":"gpt-5.3-codex","store":false,"stream":true,"input":[{"role":"user","content":[{"type":"input_text","text":"Reply
+        with exactly: codex cassette ok"}]}],"text":{"verbosity":"medium"},"include":["reasoning.encrypted_content"],"tool_choice":"auto","parallel_tool_calls":true,"instructions":"You
+        are a helpful assistant."}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - Bearer <AUTH_TOKEN>
+      Chatgpt-Account-Id:
+      - 72f7e665-5f7f-4f95-8b6b-1a2c42e9d3af
+      Originator:
+      - ruby_llm
+      Openai-Beta:
+      - responses=experimental
+      Accept:
+      - text/event-stream
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 16 Apr 2026 05:09:47 GMT
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Server:
+      - cloudflare
+      X-Codex-Active-Limit:
+      - premium
+      X-Codex-Plan-Type:
+      - plus
+      X-Codex-Primary-Used-Percent:
+      - '11'
+      X-Codex-Secondary-Used-Percent:
+      - '42'
+      X-Codex-Primary-Window-Minutes:
+      - '300'
+      X-Codex-Primary-Over-Secondary-Limit-Percent:
+      - '0'
+      X-Codex-Secondary-Window-Minutes:
+      - '10080'
+      X-Codex-Primary-Reset-After-Seconds:
+      - '16771'
+      X-Codex-Secondary-Reset-After-Seconds:
+      - '49195'
+      X-Codex-Primary-Reset-At:
+      - '1776332957'
+      X-Codex-Secondary-Reset-At:
+      - '1776365381'
+      X-Codex-Credits-Has-Credits:
+      - 'False'
+      X-Codex-Credits-Balance:
+      - ''
+      X-Codex-Credits-Unlimited:
+      - 'False'
+      X-Models-Etag:
+      - W/"c457c018b335a82d69a74cf07610ffb4"
+      X-Oai-Request-Id:
+      - 00000000-0000-4000-8000-000000000000
+      X-Openai-Proxy-Wasm:
+      - v0.1
+      Cross-Origin-Opener-Policy:
+      - same-origin-allow-popups
+      Referrer-Policy:
+      - strict-origin-when-cross-origin
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Set-Cookie:
+      - <COOKIE>
+        HttpOnly; Secure; Path=/; Domain=chatgpt.com; Expires=Thu, 16 Apr 2026 05:39:47
+        GMT
+      Report-To:
+      - '{"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=cfA41qBxVyBMWcRbov79mdpVTSKWus%2F%2BkDaCExc3Vu3%2FIbryXDSVqHMKtqLgLFuVhAsbANBHvkerlywJ6A5oSO%2F7E7KVmu%2Fvf0bX%2F2vdFH1mC%2BLzheb%2BpDEWgrSD1jMBdu47nNrw6MVj"}]}'
+      Nel:
+      - '{"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}'
+      Cf-Ray:
+      - <CF_RAY>
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: UTF-8
+      string: |+
+        event: response.created
+        data: {"type":"response.created","response":{"id":"resp_<SANITIZED>","object":"response","created_at":1776316187,"status":"in_progress","background":false,"completed_at":null,"error":null,"frequency_penalty":0.0,"incomplete_details":null,"instructions":"You are a helpful assistant.","max_output_tokens":null,"max_tool_calls":null,"model":"gpt-5.3-codex","output":[],"parallel_tool_calls":true,"presence_penalty":0.0,"previous_response_id":null,"prompt_cache_key":"00000000-0000-4000-8000-000000000000","prompt_cache_retention":"24h","reasoning":{"effort":"none","summary":null},"safety_identifier":"user-<SANITIZED>","service_tier":"auto","store":false,"temperature":1.0,"text":{"format":{"type":"text"},"verbosity":"medium"},"tool_choice":"auto","tool_usage":{"image_gen":{"input_tokens":0,"input_tokens_details":{"image_tokens":0,"text_tokens":0},"output_tokens":0,"output_tokens_details":{"image_tokens":0,"text_tokens":0},"total_tokens":0},"web_search":{"num_requests":0}},"tools":[],"top_logprobs":0,"top_p":0.98,"truncation":"disabled","usage":null,"user":null,"metadata":{}},"sequence_number":0}
+
+        event: response.in_progress
+        data: {"type":"response.in_progress","response":{"id":"resp_<SANITIZED>","object":"response","created_at":1776316187,"status":"in_progress","background":false,"completed_at":null,"error":null,"frequency_penalty":0.0,"incomplete_details":null,"instructions":"You are a helpful assistant.","max_output_tokens":null,"max_tool_calls":null,"model":"gpt-5.3-codex","output":[],"parallel_tool_calls":true,"presence_penalty":0.0,"previous_response_id":null,"prompt_cache_key":"00000000-0000-4000-8000-000000000000","prompt_cache_retention":"24h","reasoning":{"effort":"none","summary":null},"safety_identifier":"user-<SANITIZED>","service_tier":"auto","store":false,"temperature":1.0,"text":{"format":{"type":"text"},"verbosity":"medium"},"tool_choice":"auto","tool_usage":{"image_gen":{"input_tokens":0,"input_tokens_details":{"image_tokens":0,"text_tokens":0},"output_tokens":0,"output_tokens_details":{"image_tokens":0,"text_tokens":0},"total_tokens":0},"web_search":{"num_requests":0}},"tools":[],"top_logprobs":0,"top_p":0.98,"truncation":"disabled","usage":null,"user":null,"metadata":{}},"sequence_number":1}
+
+        event: response.output_item.added
+        data: {"type":"response.output_item.added","item":{"id":"msg_<SANITIZED>","type":"message","status":"in_progress","content":[],"phase":"final_answer","role":"assistant"},"output_index":0,"sequence_number":2}
+
+        event: response.content_part.added
+        data: {"type":"response.content_part.added","content_index":0,"item_id":"msg_<SANITIZED>","output_index":0,"part":{"type":"output_text","annotations":[],"logprobs":[],"text":""},"sequence_number":3}
+
+        event: response.output_text.delta
+        data: {"type":"response.output_text.delta","content_index":0,"delta":"cod","item_id":"msg_<SANITIZED>","logprobs":[],"obfuscation":"uw4VWKAt7LWWY","output_index":0,"sequence_number":4}
+
+        event: response.output_text.delta
+        data: {"type":"response.output_text.delta","content_index":0,"delta":"ex","item_id":"msg_<SANITIZED>","logprobs":[],"obfuscation":"WnBs8g1aYxWxDy","output_index":0,"sequence_number":5}
+
+        event: response.output_text.delta
+        data: {"type":"response.output_text.delta","content_index":0,"delta":" cassette","item_id":"msg_<SANITIZED>","logprobs":[],"obfuscation":"HeYbPmz","output_index":0,"sequence_number":6}
+
+        event: response.output_text.delta
+        data: {"type":"response.output_text.delta","content_index":0,"delta":" ok","item_id":"msg_<SANITIZED>","logprobs":[],"obfuscation":"wpOLJmPeOjO9G","output_index":0,"sequence_number":7}
+
+        event: response.output_text.done
+        data: {"type":"response.output_text.done","content_index":0,"item_id":"msg_<SANITIZED>","logprobs":[],"output_index":0,"sequence_number":8,"text":"codex cassette ok"}
+
+        event: response.content_part.done
+        data: {"type":"response.content_part.done","content_index":0,"item_id":"msg_<SANITIZED>","output_index":0,"part":{"type":"output_text","annotations":[],"logprobs":[],"text":"codex cassette ok"},"sequence_number":9}
+
+        event: response.output_item.done
+        data: {"type":"response.output_item.done","item":{"id":"msg_<SANITIZED>","type":"message","status":"completed","content":[{"type":"output_text","annotations":[],"logprobs":[],"text":"codex cassette ok"}],"phase":"final_answer","role":"assistant"},"output_index":0,"sequence_number":10}
+
+        event: response.completed
+        data: {"type":"response.completed","response":{"id":"resp_<SANITIZED>","object":"response","created_at":1776316187,"status":"completed","background":false,"completed_at":1776316188,"error":null,"frequency_penalty":0.0,"incomplete_details":null,"instructions":"You are a helpful assistant.","max_output_tokens":null,"max_tool_calls":null,"model":"gpt-5.3-codex","output":[],"parallel_tool_calls":true,"presence_penalty":0.0,"previous_response_id":null,"prompt_cache_key":"00000000-0000-4000-8000-000000000000","prompt_cache_retention":"24h","reasoning":{"effort":"none","summary":null},"safety_identifier":"user-<SANITIZED>","service_tier":"default","store":false,"temperature":1.0,"text":{"format":{"type":"text"},"verbosity":"medium"},"tool_choice":"auto","tool_usage":{"image_gen":{"input_tokens":0,"input_tokens_details":{"image_tokens":0,"text_tokens":0},"output_tokens":0,"output_tokens_details":{"image_tokens":0,"text_tokens":0},"total_tokens":0},"web_search":{"num_requests":0}},"tools":[],"top_logprobs":0,"top_p":0.98,"truncation":"disabled","usage":{"input_tokens":24,"input_tokens_details":{"cached_tokens":0},"output_tokens":8,"output_tokens_details":{"reasoning_tokens":0},"total_tokens":32},"user":null,"metadata":{}},"sequence_number":11}
+
+  recorded_at: Thu, 16 Apr 2026 05:09:48 GMT
+recorded_with: VCR 6.4.0
+...

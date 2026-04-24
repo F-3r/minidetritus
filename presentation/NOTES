@@ -1,0 +1,56 @@
+# slide 2 (model vs harness vs workflow)
+
+cómo sé cual de las tres patas es la que produce el resultado final?
+
+cuanta influencia tiene cada una?
+
+si voy a tener un modelo local, va a ser mas chico, menos capaz que los comerciales
+entonces el harness y el workflow tienen que adaptarse
+
+si yo agarro un modelo chico, y le meto un harness lo mas chico posible, todo tiene que recaer en mi workflow.
+entonces, hagamos el agente mas estúpido que podamos a ver cómo es ese workflow
+
+------
+
+# slide 3 (The emperor has no clothes)
+
+go - 300 lines of code and three tools
+
+en ruby? qué puedo hacer? => asi nació Detritus
+
+-------
+# slide 4 (Detritus)
+
+- cómo desafío, emepece a agregarle features de claude...
+a ver qué tan dificil es meterle custom commands? sub agents? skills?
+
+
+cada feature eran 4,. 10 20 lineas de código.
+_y super rápido_
+
+a partir de eso escribimos https://sinaptia.dev/posts/ai-agents-in-ruby-why-is-it-so-easy
+
+------
+DEMO TIME
+-------
+# WHY build your own?
+---
+# slide 10 (why's)
+
+en este momento de inestabilidad, en el que todo cambia cada 3 meses,
+en el que están puestas en crisis cuestiones fundamentales de nuestra praxis como profesionales
+
+perder la libertad de accion, decision, es un gran punto en contra.
+necesidad de experimentación
+
+cada uno debería tener su mini laboratorio.
+
+------
+# slide 12 (Conclusion)
+
+resultado de hacer y usar Detritus para mi
+me da lo mismo cualquier agente / cualquier modelo.
+por que? porque el workflow que encontré si funciona con detritus -> funciona con cualquier cosa.
+
+me sirvió para destilar la esencia de qué funciona con los llms, que no, formar una heurística.
+

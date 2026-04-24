@@ -1,0 +1,13 @@
+/.bundle/
+/.rubocop_cache/
+/.yardoc
+/_yardoc/
+/coverage/
+/doc/
+/Gemfile.lock
+/ruby_llm-openai_codex-*.gem
+/pkg/
+/spec/reports/
+/spec/support/tmp/
+/\.detritus/
+/tmp/

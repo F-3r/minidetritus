@@ -1,0 +1,71 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://chatgpt.com/backend-api/codex/responses
+    body:
+      encoding: UTF-8
+      string: '{"model":"gpt-5.3-codex-does-not-exist","store":false,"stream":true,"input":[{"role":"user","content":[{"type":"input_text","text":"Hello"}]}],"text":{"verbosity":"medium"},"include":["reasoning.encrypted_content"],"tool_choice":"auto","parallel_tool_calls":true,"instructions":"You
+        are a helpful assistant."}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - Bearer <AUTH_TOKEN>
+      Chatgpt-Account-Id:
+      - 72f7e665-5f7f-4f95-8b6b-1a2c42e9d3af
+      Originator:
+      - ruby_llm
+      Openai-Beta:
+      - responses=experimental
+      Accept:
+      - text/event-stream
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+  response:
+    status:
+      code: 400
+      message: Bad Request
+    headers:
+      Date:
+      - Thu, 16 Apr 2026 13:55:49 GMT
+      Content-Type:
+      - application/json
+      Content-Length:
+      - '111'
+      Connection:
+      - keep-alive
+      Server:
+      - cloudflare
+      Cross-Origin-Opener-Policy:
+      - same-origin-allow-popups
+      X-Oai-Request-Id:
+      - 00000000-0000-4000-8000-000000000000
+      X-Openai-Proxy-Wasm:
+      - v0.1
+      Referrer-Policy:
+      - strict-origin-when-cross-origin
+      Cf-Cache-Status:
+      - DYNAMIC
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Set-Cookie:
+      - <COOKIE>
+      Report-To:
+      - '{"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=6UOXQSHmN4k35sjRK8kinObtYLPNy078uUSuXcRADjKieCr5b%2BQRVa7zlhcHEfvtDAwtKd%2BkJSmdbnIwBKOFeG9200DG5P0tWUcJbw%2BrRBjK7EbarRPGm3SJLNrmlKO6TcbGpne4UgNn"}]}'
+      Nel:
+      - '{"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}'
+      Cf-Ray:
+      - <CF_RAY>
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: UTF-8
+      string: '{"detail":"The ''gpt-5.3-codex-does-not-exist'' model is not supported
+        when using Codex with a ChatGPT account."}'
+  recorded_at: Thu, 16 Apr 2026 13:55:49 GMT
+recorded_with: VCR 6.4.0

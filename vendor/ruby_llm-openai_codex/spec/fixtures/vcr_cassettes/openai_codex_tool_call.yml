@@ -1,0 +1,78 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://chatgpt.com/backend-api/codex/responses
+    body:
+      encoding: UTF-8
+      string: '{"model":"gpt-5.3-codex","store":false,"stream":true,"input":[{"role":"user","content":[{"type":"input_text","text":"Use
+        the available tool, then answer with exactly one sentence."}]}],"text":{"verbosity":"medium"},"include":["reasoning.encrypted_content"],"tool_choice":"required","parallel_tool_calls":true,"instructions":"You
+        are a helpful assistant.","tools":[{"type":"function","function":{"name":"best_language_to_learn","description":"Gets
+        the best language to learn","parameters":{"type":"object","properties":{},"required":[],"additionalProperties":false,"strict":true}}}]}'
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Authorization:
+      - Bearer <AUTH_TOKEN>
+      Chatgpt-Account-Id:
+      - 72f7e665-5f7f-4f95-8b6b-1a2c42e9d3af
+      Originator:
+      - ruby_llm
+      Openai-Beta:
+      - responses=experimental
+      Accept:
+      - text/event-stream
+      Content-Type:
+      - application/json
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+  response:
+    status:
+      code: 400
+      message: Bad Request
+    headers:
+      Date:
+      - Thu, 16 Apr 2026 13:55:48 GMT
+      Content-Length:
+      - '191'
+      Connection:
+      - keep-alive
+      Server:
+      - cloudflare
+      X-Oai-Request-Id:
+      - 00000000-0000-4000-8000-000000000000
+      X-Openai-Proxy-Wasm:
+      - v0.1
+      Cf-Cache-Status:
+      - DYNAMIC
+      Cross-Origin-Opener-Policy:
+      - same-origin-allow-popups
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Set-Cookie:
+      - <COOKIE>
+      Report-To:
+      - '{"group":"cf-nel","max_age":604800,"endpoints":[{"url":"https://a.nel.cloudflare.com/report/v4?s=C%2FTpI9yJAL3pQ1rfO80%2F3wwnl%2B%2BiSTuWn78Fh8FlbyaCqfaXxp%2BaD6ymqQsaWyCxJcjNsPu01%2FudHD0XGtsWzR99LSMYFn69L3Y1QHyKCQ1oE%2BxNvX%2B3nKbSNXscA0%2Bfx5k2Wdt2wD3o"}]}'
+      Nel:
+      - '{"report_to":"cf-nel","success_fraction":0.01,"max_age":604800}'
+      Referrer-Policy:
+      - strict-origin-when-cross-origin
+      Cf-Ray:
+      - <CF_RAY>
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: UTF-8
+      string: |-
+        {
+          "error": {
+            "message": "Missing required parameter: 'tools[0].name'.",
+            "type": "invalid_request_error",
+            "param": "tools[0].name",
+            "code": "missing_required_parameter"
+          }
+        }
+  recorded_at: Thu, 16 Apr 2026 13:55:48 GMT
+recorded_with: VCR 6.4.0

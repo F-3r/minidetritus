@@ -1,0 +1,56 @@
+#!/usr/bin/env ruby
+require "bundler/inline"
+gemfile do
+  source "https://rubygems.org"
+  gem "ruby_llm", "~> 1.14"
+  gem "reline"
+  gem "open3"
+  gem "yaml"
+  gem "ostruct"
+  gem "debug", require: false
+  gem "ruby_llm-openai_codex", path: "./vendor/ruby_llm-openai_codex"
+end
+require_relative "skills"
+
+Config = OpenStruct.new(YAML.load_file("./.mini/config"))
+
+RubyLLM.configure do |c|
+  c.ollama_api_base = "http://localhost:11434/v1"
+  c.openai_codex_auth_file = ".mini/codex_auth.json"
+end
+RubyLLM::Providers::OpenAICodex.login if !File.exist?(".mini/codex_auth.json") || File.zero?(".mini/codex_auth.json")
+
+class Bash < RubyLLM::Tool
+  description "Run shell command"
+  param :command, desc: "Command"
+
+  def execute(command: nil, **rest)
+    return {error: "Missing required parameter: command"} if command.nil? || command.empty?
+    warn "\n{Bash #{command[0..200]}...}"
+
+    stdout, stderr, status = Bundler.with_unbundled_env { Open3.capture3(command) }
+    return {error: "Exit code #{status.exitstatus}", stderr: stderr} unless status.success?
+    stdout.to_s
+  rescue => e
+    {error: e.message}
+  end
+end
+
+chat = RubyLLM::Chat.new(model: Config.model, provider: Config.provider, assume_model_exists: true)
+# chat.with_tools(Bash)
+chat.with_thinking(effort: "medium")
+chat.with_tools(Bash, LoadSkill)
+# chat.with_instructions("You are a coding agent.\n\npersona: Constable Detritus, City Watch.")
+chat.with_instructions("You are a coding agent.\n\nskills:#{LoadSkill.list_skills}\n\npersona: Constable Detritus, City Watch.")
+
+loop do
+  input = Reline.readline("> ", true)
+  break if input.nil? # Ctrl+D to exit
+  next if input.empty?
+  chat.ask(input.strip) do |chunk|
+    $stderr.print "\e[90m#{chunk.thinking.text}\e[0m" if chunk.thinking&.text
+    print chunk.content if chunk.content&.strip
+  end
+  puts
+rescue Interrupt
+end

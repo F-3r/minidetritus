@@ -1,0 +1,11 @@
+# provider: ollama
+# model: kimi-k2.6:cloud
+# model: glm-5.1:cloud
+# model: minimax-m2.7:cloud
+# model: gemma4:31b-cloud
+# model: kimi-k2.5:cloud
+# model: gemini-3-flash-preview:cloud
+# model: gpt-5.5
+
+provider: openai_codex
+model: gpt-5.4

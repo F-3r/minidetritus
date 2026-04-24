@@ -1,0 +1,793 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FORTH//WATCH — livecoded canvas laboratory</title>
+  <style>
+    :root {
+      --bg: #08111f;
+      --bg2: #0d1b2f;
+      --panel: rgba(10, 18, 31, 0.84);
+      --line: rgba(157, 219, 255, 0.16);
+      --text: #eef7ff;
+      --muted: #8eb9d7;
+      --cyan: #74f3ff;
+      --amber: #ffcc72;
+      --pink: #ff7fd1;
+      --green: #90ffb3;
+      --danger: #ff7b7b;
+      --glow: 0 0 32px rgba(116, 243, 255, 0.26);
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100%;
+      background:
+        radial-gradient(circle at 20% 10%, rgba(116,243,255,.11), transparent 28%),
+        radial-gradient(circle at 80% 12%, rgba(255,127,209,.12), transparent 30%),
+        radial-gradient(circle at 50% 100%, rgba(255,204,114,.08), transparent 38%),
+        linear-gradient(180deg, #09101a, #06101f 40%, #040914);
+      color: var(--text);
+      font-family: Georgia, "Iowan Old Style", "Palatino Linotype", serif;
+      overflow: hidden;
+    }
+    body::before {
+      content: "";
+      position: fixed; inset: 0;
+      background:
+        linear-gradient(rgba(255,255,255,.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.03) 1px, transparent 1px);
+      background-size: 24px 24px;
+      mask-image: radial-gradient(circle at center, black, transparent 88%);
+      pointer-events: none;
+      opacity: .3;
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 440px 1fr 360px;
+      gap: 14px;
+      height: 100vh;
+      padding: 14px;
+    }
+    .panel {
+      background: var(--panel);
+      border: 1px solid var(--line);
+      border-radius: 24px;
+      box-shadow: var(--glow), inset 0 1px 0 rgba(255,255,255,.04);
+      backdrop-filter: blur(16px);
+      overflow: hidden;
+      min-height: 0;
+    }
+    .left, .right { display: grid; grid-template-rows: auto auto 1fr auto; }
+    .right { grid-template-rows: auto 180px 1fr 180px; }
+    .head {
+      padding: 18px 20px 14px;
+      border-bottom: 1px solid var(--line);
+      display: flex;
+      justify-content: space-between;
+      align-items: end;
+      gap: 12px;
+    }
+    .title {
+      display: flex; flex-direction: column; gap: 6px;
+    }
+    .eyebrow {
+      letter-spacing: .22em;
+      font-size: 11px;
+      text-transform: uppercase;
+      color: var(--cyan);
+    }
+    h1, h2, h3, .brand {
+      margin: 0;
+      font-weight: 500;
+      line-height: 1;
+      font-family: "Times New Roman", Georgia, serif;
+    }
+    h1 { font-size: 28px; }
+    h2 { font-size: 18px; }
+    .sub {
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.45;
+    }
+    .toolbar {
+      padding: 14px 20px;
+      display: flex;
+      gap: 10px;
+      flex-wrap: wrap;
+      align-items: center;
+      border-bottom: 1px solid var(--line);
+    }
+    button, select {
+      appearance: none;
+      border: 1px solid rgba(255,255,255,.11);
+      background: linear-gradient(180deg, rgba(255,255,255,.09), rgba(255,255,255,.03));
+      color: var(--text);
+      padding: 10px 14px;
+      border-radius: 999px;
+      cursor: pointer;
+      font: inherit;
+      font-size: 13px;
+      transition: transform .15s ease, border-color .15s ease, background .15s ease;
+    }
+    button:hover, select:hover { transform: translateY(-1px); border-color: rgba(116,243,255,.45); }
+    button.primary { background: linear-gradient(180deg, rgba(116,243,255,.26), rgba(116,243,255,.08)); }
+    button.warn { background: linear-gradient(180deg, rgba(255,123,123,.26), rgba(255,123,123,.08)); }
+    label.toggle {
+      display: inline-flex; align-items: center; gap: 8px; color: var(--muted); font-size: 13px;
+      margin-left: auto;
+    }
+    textarea {
+      width: 100%; height: 100%; resize: none;
+      background: linear-gradient(180deg, rgba(5,11,21,.95), rgba(7,15,28,.95));
+      color: #dff6ff;
+      border: 0;
+      outline: none;
+      padding: 20px;
+      font: 14px/1.55 "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+      tab-size: 2;
+    }
+    .statusbar {
+      padding: 12px 18px 16px;
+      display: grid;
+      gap: 10px;
+      border-top: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.02), transparent);
+    }
+    .pills { display: flex; flex-wrap: wrap; gap: 8px; }
+    .pill {
+      border-radius: 999px; padding: 7px 10px; font-size: 12px;
+      color: var(--muted); border: 1px solid rgba(255,255,255,.08);
+      background: rgba(255,255,255,.03);
+    }
+    .pill strong { color: var(--text); }
+    .canvas-wrap {
+      position: relative;
+      min-height: 0;
+      display: grid;
+      grid-template-rows: auto 1fr;
+    }
+    .canvas-head {
+      display: flex; justify-content: space-between; align-items: center;
+      padding: 16px 20px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    .viewport { position: relative; min-height: 0; }
+    canvas#art {
+      width: 100%; height: 100%; display: block;
+      background: radial-gradient(circle at center, rgba(15,27,50,.55), rgba(2,6,10,.98));
+    }
+    .hud {
+      position: absolute; inset: 16px 16px auto auto;
+      display: flex; gap: 8px; flex-wrap: wrap; max-width: 50%; justify-content: flex-end;
+      pointer-events: none;
+    }
+    .hud .pill { background: rgba(5,10,18,.55); backdrop-filter: blur(8px); }
+    .spark {
+      position: absolute; left: 18px; right: 18px; bottom: 18px; height: 80px;
+      border: 1px solid rgba(255,255,255,.08); border-radius: 16px;
+      background: linear-gradient(180deg, rgba(3,7,12,.3), rgba(3,7,12,.7));
+      backdrop-filter: blur(6px);
+      overflow: hidden;
+    }
+    .mini-grid {
+      position: absolute; inset: 0; opacity: .28;
+      background:
+        linear-gradient(rgba(255,255,255,.08) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,.08) 1px, transparent 1px);
+      background-size: 24px 24px;
+    }
+    svg { display: block; width: 100%; height: 100%; }
+    .section { padding: 16px 18px; border-bottom: 1px solid var(--line); min-height: 0; overflow: auto; }
+    .section:last-child { border-bottom: 0; }
+    .section h3 { font-size: 16px; margin-bottom: 10px; }
+    .stack, .trace, .dictionary { display: grid; gap: 8px; }
+    .stack-item, .trace-item, .dict-item {
+      display: grid; grid-template-columns: auto 1fr auto; gap: 10px; align-items: center;
+      padding: 8px 10px; border-radius: 14px; background: rgba(255,255,255,.03);
+      border: 1px solid rgba(255,255,255,.05); font-family: "SFMono-Regular", monospace; font-size: 12px;
+    }
+    .trace-item.active { border-color: rgba(116,243,255,.48); box-shadow: inset 0 0 0 1px rgba(116,243,255,.2); }
+    .dot { width: 8px; height: 8px; border-radius: 999px; background: var(--cyan); box-shadow: 0 0 14px rgba(116,243,255,.7); }
+    .trace-item .op { color: var(--text); }
+    .trace-item .meta, .dict-item .meta, .stack-item .meta { color: var(--muted); }
+    .error {
+      color: #ffd6d6; background: rgba(255,85,85,.08); border: 1px solid rgba(255,123,123,.18);
+      border-radius: 14px; padding: 10px 12px; font-size: 12px; font-family: "SFMono-Regular", monospace;
+      display: none;
+    }
+    .error.show { display: block; }
+    .legend {
+      display: flex; gap: 10px; flex-wrap: wrap; font-size: 12px; color: var(--muted);
+    }
+    .legend span { display: inline-flex; align-items: center; gap: 6px; }
+    .chip { width: 10px; height: 10px; border-radius: 999px; display: inline-block; }
+    .small { font-size: 12px; color: var(--muted); }
+    @media (max-width: 1200px) {
+      .app { grid-template-columns: 380px 1fr; grid-template-rows: 1fr 320px; }
+      .right { grid-column: 1 / -1; }
+    }
+    @media (max-width: 860px) {
+      body { overflow: auto; }
+      .app { display: flex; flex-direction: column; height: auto; min-height: 100vh; }
+      .panel { min-height: 300px; }
+      .viewport { min-height: 420px; }
+      label.toggle { margin-left: 0; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <section class="panel left">
+      <div class="head">
+        <div class="title">
+          <div class="eyebrow">City Watch Experimental Terminal</div>
+          <h1>FORTH//WATCH</h1>
+          <div class="sub">A single-page livecoding lab: write tiny forth-ish programs, animate the canvas, and watch the execution flow pulse in realtime.</div>
+        </div>
+      </div>
+      <div class="toolbar">
+        <select id="exampleSelect" aria-label="Choose an example"></select>
+        <button id="runBtn" class="primary">Run</button>
+        <button id="pauseBtn">Pause</button>
+        <button id="resetBtn">Reset time</button>
+        <button id="formatBtn">Load selected</button>
+        <label class="toggle"><input id="autorunToggle" type="checkbox" checked /> auto-run</label>
+      </div>
+      <textarea id="editor" spellcheck="false"></textarea>
+      <div class="statusbar">
+        <div id="error" class="error"></div>
+        <div class="pills">
+          <div class="pill"><strong id="fpsStat">0</strong> fps</div>
+          <div class="pill"><strong id="opsStat">0</strong> ops/frame</div>
+          <div class="pill"><strong id="stackStat">0</strong> stack depth</div>
+          <div class="pill"><strong id="tokenStat">0</strong> tokens</div>
+          <div class="pill"><strong id="wordStat">0</strong> user words</div>
+        </div>
+        <div class="small">Core words: <span id="wordList"></span></div>
+      </div>
+    </section>
+
+    <section class="panel canvas-wrap">
+      <div class="canvas-head">
+        <div>
+          <div class="eyebrow">Render stage</div>
+          <h2>Canvas viewport</h2>
+        </div>
+        <div class="legend">
+          <span><i class="chip" style="background:var(--cyan)"></i> active token</span>
+          <span><i class="chip" style="background:var(--amber)"></i> stack depth</span>
+          <span><i class="chip" style="background:var(--pink)"></i> call depth</span>
+        </div>
+      </div>
+      <div class="viewport">
+        <canvas id="art"></canvas>
+        <div class="hud">
+          <div class="pill">example: <strong id="exampleName">—</strong></div>
+          <div class="pill">time: <strong id="timeStat">0.00</strong>s</div>
+          <div class="pill">trace: <strong id="traceStat">0</strong></div>
+        </div>
+        <div class="spark">
+          <div class="mini-grid"></div>
+          <svg id="flowGraph" viewBox="0 0 1000 220" preserveAspectRatio="none"></svg>
+        </div>
+      </div>
+    </section>
+
+    <aside class="panel right">
+      <div class="head">
+        <div class="title">
+          <div class="eyebrow">Interpreter telemetry</div>
+          <h2>Realtime execution flow</h2>
+          <div class="sub">Token stream, current stack, and resident dictionary. Every animation frame leaves a trail.</div>
+        </div>
+      </div>
+      <div class="section">
+        <h3>Recent execution trace</h3>
+        <div id="trace" class="trace"></div>
+      </div>
+      <div class="section">
+        <h3>Stack top</h3>
+        <div id="stack" class="stack"></div>
+      </div>
+      <div class="section">
+        <h3>User dictionary</h3>
+        <div id="dictionary" class="dictionary"></div>
+      </div>
+    </aside>
+  </div>
+
+  <script>
+    (() => {
+      const examples = {
+        "Aurora Rings": `( drifting concentric interference )
+: frame
+  0 0 0 0.08 clear
+  14 times
+    i 1 + dup
+    t 0.45 * + sin abs 0.7 * 0.2 +
+    dup 0.3 * 0.9 swap -
+    0.95 0.75 1 rot tint
+    w 0.5 * h 0.5 *
+    i 18 * 40 +
+    t 0.8 * i 0.25 * + sin 90 * +
+    3 + circle
+  loop
+;
+frame`,
+        "Neon Lattice": `( rotating line lattice )
+: frame
+  0.02 0.05 0.08 0.18 clear
+  1.15 stroke-width
+  26 times
+    save
+      w 0.5 * h 0.5 * translate
+      i 26 / 0.4 * 0.55 +
+      dup 0.9 swap 1 swap - 0.9 tint
+      t 18 * i 7 * + rotate
+      -520 t 0.9 * i 0.3 * + sin 180 *
+      520 t 1.1 * i 0.2 * + cos 180 * line
+      90 rotate
+      -520 t 1.3 * i 0.4 * + cos 140 *
+      520 t 0.7 * i 0.35 * + sin 140 * line
+    restore
+  loop
+;
+frame`,
+        "Solar Petals": `( polar flower burst )
+: frame
+  2 2 5 0.1 clear
+  24 times
+    i 24 / dup sin abs
+    1 swap 0.65 * -
+    0.45 +
+    0.95 tint
+    w 0.5 * h 0.5 * translate
+    i 15 * t 4.5 * + rotate
+    0 0 0.35 fill-circle
+    20 times
+      i 20 / tau *
+      dup t 0.18 * + sin 120 * 180 +
+      swap cos 120 *
+      over sin 120 *
+      3 + circle
+    loop
+    identity
+  loop
+;
+frame`,
+        "Comet Rain": `( sweeping particles )
+: frame
+  0 0 0 0.12 clear
+  110 times
+    i 0.11 * t 1.1 * +
+    dup sin 0.5 * 0.5 + w *
+    swap 0.24 * t 0.32 * + fract h *
+    dup h / 0.55 * 0.35 +
+    0.7 0.95 1 rot tint
+    1.8 + fill-circle
+  loop
+;
+frame`
+      };
+
+      const editor = document.getElementById('editor');
+      const exampleSelect = document.getElementById('exampleSelect');
+      const exampleName = document.getElementById('exampleName');
+      const errorEl = document.getElementById('error');
+      const traceEl = document.getElementById('trace');
+      const stackEl = document.getElementById('stack');
+      const dictionaryEl = document.getElementById('dictionary');
+      const wordList = document.getElementById('wordList');
+      const canvas = document.getElementById('art');
+      const ctx = canvas.getContext('2d');
+      const flowGraph = document.getElementById('flowGraph');
+
+      const stats = {
+        fps: document.getElementById('fpsStat'),
+        ops: document.getElementById('opsStat'),
+        stack: document.getElementById('stackStat'),
+        token: document.getElementById('tokenStat'),
+        word: document.getElementById('wordStat'),
+        time: document.getElementById('timeStat'),
+        trace: document.getElementById('traceStat')
+      };
+
+      const state = {
+        compiled: null,
+        running: true,
+        autoRun: true,
+        startTime: performance.now(),
+        lastFrameTime: performance.now(),
+        fps: 0,
+        history: [],
+        liveTrace: [],
+        stack: [],
+        words: {},
+        transforms: [identityMatrix()],
+        frameCount: 0,
+        mouse: { x: 0, y: 0 },
+        currentExample: Object.keys(examples)[0]
+      };
+
+      function identityMatrix() {
+        return { a: 1, b: 0, c: 0, d: 1, e: 0, f: 0 };
+      }
+      function cloneMatrix(m) { return { ...m }; }
+      function multiply(m1, m2) {
+        return {
+          a: m1.a * m2.a + m1.c * m2.b,
+          b: m1.b * m2.a + m1.d * m2.b,
+          c: m1.a * m2.c + m1.c * m2.d,
+          d: m1.b * m2.c + m1.d * m2.d,
+          e: m1.a * m2.e + m1.c * m2.f + m1.e,
+          f: m1.b * m2.e + m1.d * m2.f + m1.f
+        };
+      }
+      function transformPoint(m, x, y) {
+        return { x: m.a * x + m.c * y + m.e, y: m.b * x + m.d * y + m.f };
+      }
+      function tokenize(src) {
+        const cleaned = src
+          .replace(/\\/g, ' ')
+          .replace(/\([^)]*\)/g, ' ');
+        const parts = cleaned.match(/[:;]|[^\s]+/g) || [];
+        return parts.map((text, index) => ({ text, index }));
+      }
+      function compile(src) {
+        const tokens = tokenize(src);
+        const defs = {};
+        const main = [];
+        let target = main;
+        for (let i = 0; i < tokens.length; i++) {
+          const tk = tokens[i];
+          if (tk.text === ':') {
+            const name = tokens[++i]?.text;
+            if (!name) throw new Error('Expected word name after :');
+            target = [];
+            defs[name] = target;
+            continue;
+          }
+          if (tk.text === ';') {
+            target = main;
+            continue;
+          }
+          target.push(tk);
+        }
+        return { tokens, defs, main, source: src };
+      }
+
+      function makeBuiltins(runtime) {
+        const bin = fn => () => { const b = runtime.pop(); const a = runtime.pop(); runtime.push(fn(a, b)); };
+        const un = fn => () => runtime.push(fn(runtime.pop()));
+        const current = () => runtime.transforms[runtime.transforms.length - 1];
+        const pushColor = (r, g, b, a = 1) => `rgba(${Math.max(0, Math.min(255, r * 255))},${Math.max(0, Math.min(255, g * 255))},${Math.max(0, Math.min(255, b * 255))},${Math.max(0, Math.min(1, a))})`;
+        const builtins = {
+          '+': bin((a, b) => a + b), '-': bin((a, b) => a - b), '*': bin((a, b) => a * b), '/': bin((a, b) => a / b),
+          mod: bin((a, b) => a % b), pow: bin((a, b) => Math.pow(a, b)), min: bin((a, b) => Math.min(a, b)), max: bin((a, b) => Math.max(a, b)),
+          sin: un(a => Math.sin(a)), cos: un(a => Math.cos(a)), tan: un(a => Math.tan(a)), abs: un(a => Math.abs(a)), sqrt: un(a => Math.sqrt(Math.max(0, a))),
+          floor: un(a => Math.floor(a)), ceil: un(a => Math.ceil(a)), round: un(a => Math.round(a)), fract: un(a => a - Math.floor(a)),
+          dup: () => runtime.push(runtime.peek()), drop: () => { runtime.pop(); }, swap: () => { const b = runtime.pop(); const a = runtime.pop(); runtime.push(b); runtime.push(a); },
+          over: () => runtime.push(runtime.stack[runtime.stack.length - 2] ?? 0), rot: () => { const c = runtime.pop(); const b = runtime.pop(); const a = runtime.pop(); runtime.push(b); runtime.push(c); runtime.push(a); },
+          '>': bin((a, b) => a > b ? 1 : 0), '<': bin((a, b) => a < b ? 1 : 0), '=': bin((a, b) => a === b ? 1 : 0),
+          pi: () => runtime.push(Math.PI), tau: () => runtime.push(Math.PI * 2), t: () => runtime.push(runtime.time), dt: () => runtime.push(runtime.dt),
+          w: () => runtime.push(runtime.width), h: () => runtime.push(runtime.height), mx: () => runtime.push(runtime.mouse.x), my: () => runtime.push(runtime.mouse.y),
+          i: () => runtime.push(runtime.loopIndex.at(-1) ?? 0),
+          'times': () => {
+            const count = Math.max(0, Math.floor(runtime.pop()));
+            const block = runtime.captureBlock('loop');
+            for (let idx = 0; idx < count; idx++) {
+              runtime.loopIndex.push(idx);
+              runtime.runTokens(block, runtime.callDepth + 1, 'loop');
+              runtime.loopIndex.pop();
+            }
+          },
+          if: () => {
+            const cond = runtime.pop();
+            const { yes, no } = runtime.captureConditional();
+            runtime.runTokens(cond ? yes : no, runtime.callDepth + 1, 'if');
+          },
+          clear: () => {
+            const a = runtime.pop(), b = runtime.pop(), g = runtime.pop(), r = runtime.pop();
+            ctx.setTransform(1,0,0,1,0,0);
+            ctx.fillStyle = pushColor(r, g, b, a);
+            ctx.fillRect(0, 0, runtime.width, runtime.height);
+          },
+          tint: () => {
+            const a = runtime.pop(), b = runtime.pop(), g = runtime.pop(), r = runtime.pop();
+            runtime.strokeStyle = pushColor(r, g, b, a);
+            runtime.fillStyle = pushColor(r, g, b, a);
+          },
+          'stroke-width': () => { runtime.lineWidth = runtime.pop(); },
+          line: () => {
+            const y2 = runtime.pop(), x2 = runtime.pop(), y1 = runtime.pop(), x1 = runtime.pop();
+            const p1 = transformPoint(current(), x1, y1), p2 = transformPoint(current(), x2, y2);
+            ctx.beginPath(); ctx.moveTo(p1.x, p1.y); ctx.lineTo(p2.x, p2.y);
+            ctx.strokeStyle = runtime.strokeStyle; ctx.lineWidth = runtime.lineWidth; ctx.stroke();
+          },
+          rect: () => {
+            const h = runtime.pop(), w = runtime.pop(), y = runtime.pop(), x = runtime.pop();
+            const p = transformPoint(current(), x, y);
+            ctx.save(); ctx.setTransform(current().a, current().b, current().c, current().d, current().e, current().f); ctx.strokeStyle = runtime.strokeStyle; ctx.lineWidth = runtime.lineWidth; ctx.strokeRect(x, y, w, h); ctx.restore();
+          },
+          circle: () => {
+            const r = runtime.pop(), y = runtime.pop(), x = runtime.pop();
+            const p = transformPoint(current(), x, y);
+            const scale = Math.sqrt(Math.abs(current().a * current().d - current().b * current().c)) || 1;
+            ctx.beginPath(); ctx.arc(p.x, p.y, Math.abs(r) * scale, 0, Math.PI * 2); ctx.strokeStyle = runtime.strokeStyle; ctx.lineWidth = runtime.lineWidth; ctx.stroke();
+          },
+          'fill-circle': () => {
+            const r = runtime.pop(), y = runtime.pop(), x = runtime.pop();
+            const p = transformPoint(current(), x, y);
+            const scale = Math.sqrt(Math.abs(current().a * current().d - current().b * current().c)) || 1;
+            ctx.beginPath(); ctx.arc(p.x, p.y, Math.abs(r) * scale, 0, Math.PI * 2); ctx.fillStyle = runtime.fillStyle; ctx.fill();
+          },
+          translate: () => {
+            const y = runtime.pop(), x = runtime.pop();
+            runtime.transforms[runtime.transforms.length - 1] = multiply(current(), { a:1,b:0,c:0,d:1,e:x,f:y });
+          },
+          rotate: () => {
+            const deg = runtime.pop(); const rad = deg * Math.PI / 180; const c = Math.cos(rad), s = Math.sin(rad);
+            runtime.transforms[runtime.transforms.length - 1] = multiply(current(), { a:c,b:s,c:-s,d:c,e:0,f:0 });
+          },
+          scale: () => {
+            const sy = runtime.pop(), sx = runtime.pop();
+            runtime.transforms[runtime.transforms.length - 1] = multiply(current(), { a:sx,b:0,c:0,d:sy,e:0,f:0 });
+          },
+          save: () => runtime.transforms.push(cloneMatrix(current())),
+          restore: () => { if (runtime.transforms.length > 1) runtime.transforms.pop(); },
+          identity: () => { runtime.transforms[runtime.transforms.length - 1] = identityMatrix(); },
+          rnd: () => runtime.push(Math.random()),
+          mouse: () => { runtime.push(runtime.mouse.x); runtime.push(runtime.mouse.y); }
+        };
+        return builtins;
+      }
+
+      function createRuntime(compiled, now, dt) {
+        const runtime = {
+          compiled,
+          stack: [],
+          words: compiled.defs,
+          time: now,
+          dt,
+          width: canvas.width,
+          height: canvas.height,
+          mouse: state.mouse,
+          lineWidth: 1,
+          strokeStyle: 'rgba(255,255,255,.8)',
+          fillStyle: 'rgba(255,255,255,.8)',
+          trace: [],
+          cursor: { tokens: compiled.main, index: 0 },
+          loopIndex: [],
+          callDepth: 0,
+          transforms: [identityMatrix()],
+          opCount: 0,
+          pop() { if (!this.stack.length) return 0; return this.stack.pop(); },
+          push(v) { this.stack.push(Number.isFinite(v) ? v : 0); },
+          peek() { return this.stack[this.stack.length - 1] ?? 0; },
+          note(token, depth, source) {
+            this.opCount++;
+            this.trace.push({ op: token.text, token: token.index, depth, stack: this.stack.slice(-6), source });
+            if (this.trace.length > 48) this.trace.shift();
+          },
+          captureBlock(endWord) {
+            const block = [];
+            let depth = 1;
+            while (++this.cursor.index < this.cursor.tokens.length) {
+              const tk = this.cursor.tokens[this.cursor.index];
+              if (tk.text === this.cursor.tokens[this.cursor.index - 1].text && false) {}
+              if (tk.text === endWord) {
+                depth--;
+                if (depth === 0) break;
+              }
+              if (tk.text === this.cursor.tokens[this.cursor.index - 1]?.text && false) {}
+              if (tk.text === 'times' && endWord === 'loop') depth++;
+              if (tk.text === 'if' && endWord === 'then') depth++;
+              block.push(tk);
+            }
+            return block;
+          },
+          captureConditional() {
+            const yes = []; const no = []; let target = yes; let depth = 1;
+            while (++this.cursor.index < this.cursor.tokens.length) {
+              const tk = this.cursor.tokens[this.cursor.index];
+              if (tk.text === 'if') { depth++; target.push(tk); continue; }
+              if (tk.text === 'then') {
+                depth--;
+                if (depth === 0) break;
+                target.push(tk); continue;
+              }
+              if (tk.text === 'else' && depth === 1) { target = no; continue; }
+              target.push(tk);
+            }
+            return { yes, no };
+          },
+          runTokens(tokens, depth = 0, source = 'main') {
+            const previous = this.cursor;
+            const previousDepth = this.callDepth;
+            this.cursor = { tokens, index: 0 };
+            this.callDepth = depth;
+            for (; this.cursor.index < tokens.length; this.cursor.index++) {
+              const tk = tokens[this.cursor.index];
+              this.note(tk, depth, source);
+              executeToken(this, tk, depth);
+            }
+            this.cursor = previous;
+            this.callDepth = previousDepth;
+          }
+        };
+        runtime.builtins = makeBuiltins(runtime);
+        return runtime;
+      }
+
+      function executeToken(runtime, token, depth) {
+        const text = token.text;
+        if (/^-?\d+(?:\.\d+)?$/.test(text)) { runtime.push(parseFloat(text)); return; }
+        if (runtime.builtins[text]) { runtime.builtins[text](); return; }
+        if (runtime.words[text]) { runtime.runTokens(runtime.words[text], depth + 1, text); return; }
+        throw new Error(`Unknown word: ${text}`);
+      }
+
+      function runProgram() {
+        try {
+          state.compiled = compile(editor.value);
+          state.words = state.compiled.defs;
+          stats.token.textContent = state.compiled.tokens.length;
+          stats.word.textContent = Object.keys(state.words).length;
+          errorEl.classList.remove('show');
+          errorEl.textContent = '';
+          renderDictionary();
+        } catch (err) {
+          showError(err);
+        }
+      }
+      function showError(err) {
+        errorEl.classList.add('show');
+        errorEl.textContent = String(err.message || err);
+      }
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        const dpr = Math.min(2, window.devicePixelRatio || 1);
+        canvas.width = Math.max(10, Math.floor(rect.width * dpr));
+        canvas.height = Math.max(10, Math.floor(rect.height * dpr));
+        ctx.setTransform(dpr,0,0,dpr,0,0);
+      }
+      function uiNumber(n) { return Number(n).toFixed(Math.abs(n) >= 100 ? 0 : 2); }
+      function renderTrace(trace) {
+        traceEl.innerHTML = '';
+        [...trace].slice(-16).reverse().forEach((item, idx) => {
+          const el = document.createElement('div');
+          el.className = 'trace-item' + (idx === 0 ? ' active' : '');
+          el.innerHTML = `<span class="dot"></span><span class="op">${item.op}</span><span class="meta">d${item.depth} · s${item.stack.length} · ${item.source}</span>`;
+          traceEl.appendChild(el);
+        });
+      }
+      function renderStack(stack) {
+        stackEl.innerHTML = '';
+        [...stack].slice(-10).reverse().forEach((value, idx) => {
+          const el = document.createElement('div');
+          el.className = 'stack-item';
+          el.innerHTML = `<span class="dot" style="background:var(--amber); box-shadow:0 0 14px rgba(255,204,114,.6)"></span><span>${uiNumber(value)}</span><span class="meta">#${idx}</span>`;
+          stackEl.appendChild(el);
+        });
+      }
+      function renderDictionary() {
+        dictionaryEl.innerHTML = '';
+        Object.entries(state.words).forEach(([name, tokens]) => {
+          const el = document.createElement('div');
+          el.className = 'dict-item';
+          el.innerHTML = `<span class="dot" style="background:var(--pink); box-shadow:0 0 14px rgba(255,127,209,.6)"></span><span>${name}</span><span class="meta">${tokens.length} tk</span>`;
+          dictionaryEl.appendChild(el);
+        });
+      }
+      function renderGraph() {
+        const width = 1000, height = 220;
+        const pts1 = [], pts2 = [], pts3 = [];
+        const hist = state.history.slice(-90);
+        hist.forEach((item, idx) => {
+          const x = hist.length <= 1 ? 0 : idx / (hist.length - 1) * width;
+          const y1 = height - item.tokenPos * (height - 30) - 15;
+          const y2 = height - item.stackDepth / 20 * (height - 30) - 15;
+          const y3 = height - item.callDepth / 8 * (height - 30) - 15;
+          pts1.push(`${x},${y1}`); pts2.push(`${x},${y2}`); pts3.push(`${x},${y3}`);
+        });
+        flowGraph.innerHTML = `
+          <defs>
+            <linearGradient id="g1" x1="0" x2="1"><stop stop-color="#74f3ff"/><stop offset="1" stop-color="#c3fbff"/></linearGradient>
+            <linearGradient id="g2" x1="0" x2="1"><stop stop-color="#ffcc72"/><stop offset="1" stop-color="#ffe6b2"/></linearGradient>
+            <linearGradient id="g3" x1="0" x2="1"><stop stop-color="#ff7fd1"/><stop offset="1" stop-color="#ffc1e7"/></linearGradient>
+          </defs>
+          <polyline fill="none" stroke="url(#g1)" stroke-width="3" points="${pts1.join(' ')}" />
+          <polyline fill="none" stroke="url(#g2)" stroke-width="2" points="${pts2.join(' ')}" opacity=".9" />
+          <polyline fill="none" stroke="url(#g3)" stroke-width="2" points="${pts3.join(' ')}" opacity=".85" />
+        `;
+      }
+
+      function frame(nowMs) {
+        requestAnimationFrame(frame);
+        const now = (nowMs - state.startTime) / 1000;
+        const dt = Math.min(0.1, (nowMs - state.lastFrameTime) / 1000 || 0.016);
+        state.lastFrameTime = nowMs;
+        state.fps = 1 / Math.max(0.001, dt);
+        stats.fps.textContent = state.fps.toFixed(0);
+        stats.time.textContent = now.toFixed(2);
+        if (!state.running || !state.compiled) return;
+        try {
+          ctx.setTransform(1,0,0,1,0,0);
+          ctx.fillStyle = 'rgba(2,6,10,1)';
+          ctx.fillRect(0,0,canvas.width,canvas.height);
+          const runtime = createRuntime(state.compiled, now, dt);
+          runtime.runTokens(state.compiled.main, 0, 'main');
+          state.liveTrace = runtime.trace.slice();
+          state.stack = runtime.stack.slice();
+          state.history.push({
+            tokenPos: runtime.trace.length ? (runtime.trace.at(-1).token / Math.max(1, state.compiled.tokens.length)) : 0,
+            stackDepth: runtime.stack.length,
+            callDepth: runtime.trace.at(-1)?.depth ?? 0
+          });
+          if (state.history.length > 140) state.history.shift();
+          stats.ops.textContent = runtime.opCount;
+          stats.stack.textContent = runtime.stack.length;
+          stats.trace.textContent = runtime.trace.length;
+          renderTrace(runtime.trace);
+          renderStack(runtime.stack);
+          renderGraph();
+          window.__app = {
+            ok: true,
+            example: state.currentExample,
+            compiledTokens: state.compiled.tokens.length,
+            wordCount: Object.keys(state.words).length,
+            stackDepth: runtime.stack.length,
+            ops: runtime.opCount,
+            traceLength: runtime.trace.length,
+            error: null
+          };
+        } catch (err) {
+          window.__app = { ok: false, error: String(err.message || err) };
+          showError(err);
+          state.running = false;
+        }
+      }
+
+      function loadExample(name) {
+        state.currentExample = name;
+        exampleName.textContent = name;
+        editor.value = examples[name];
+        runProgram();
+      }
+
+      Object.keys(examples).forEach(name => {
+        const opt = document.createElement('option');
+        opt.value = opt.textContent = name;
+        exampleSelect.appendChild(opt);
+      });
+
+      document.getElementById('runBtn').addEventListener('click', () => { state.running = true; runProgram(); });
+      document.getElementById('pauseBtn').addEventListener('click', () => { state.running = !state.running; document.getElementById('pauseBtn').textContent = state.running ? 'Pause' : 'Resume'; });
+      document.getElementById('resetBtn').addEventListener('click', () => { state.startTime = performance.now(); state.history.length = 0; state.running = true; });
+      document.getElementById('formatBtn').addEventListener('click', () => loadExample(exampleSelect.value));
+      document.getElementById('autorunToggle').addEventListener('change', e => { state.autoRun = e.target.checked; });
+      let debounce = 0;
+      editor.addEventListener('input', () => {
+        clearTimeout(debounce);
+        debounce = setTimeout(() => { if (state.autoRun) { state.running = true; runProgram(); } }, 180);
+      });
+      exampleSelect.addEventListener('change', () => { exampleName.textContent = exampleSelect.value; });
+      canvas.addEventListener('mousemove', e => {
+        const r = canvas.getBoundingClientRect();
+        state.mouse.x = e.clientX - r.left;
+        state.mouse.y = e.clientY - r.top;
+      });
+      window.addEventListener('resize', resize);
+
+      const builtinWords = ['+','-','*','/','mod','pow','min','max','sin','cos','tan','abs','sqrt','floor','ceil','round','fract','dup','drop','swap','over','rot','>','<','=','pi','tau','t','dt','w','h','mx','my','mouse','i','times','if','clear','tint','stroke-width','line','rect','circle','fill-circle','translate','rotate','scale','save','restore','identity','rnd'];
+      wordList.textContent = builtinWords.join(' ');
+
+      loadExample(state.currentExample);
+      resize();
+      requestAnimationFrame(frame);
+    })();
+  </script>
+</body>
+</html>

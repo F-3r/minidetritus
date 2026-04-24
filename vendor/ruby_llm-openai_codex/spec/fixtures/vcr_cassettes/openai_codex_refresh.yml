@@ -1,0 +1,84 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://auth.openai.com/oauth/token
+    body:
+      encoding: US-ASCII
+      string: grant_type=refresh_token&refresh_token=vcr-refresh-token&client_id=app_EMoamEEZ73f0CkXaXp7hrann
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Originator:
+      - ruby_llm
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 16 Apr 2026 05:22:12 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Openai-Version:
+      - '2020-10-01'
+      X-Request-Id:
+      - 01111a06-fb75-4b45-9949-9d6cde63fd15
+      Openai-Processing-Ms:
+      - '109'
+      Set-Cookie:
+      - <COOKIE>
+        path=/; expires=Thu, 16-Apr-26 05:52:12 GMT; domain=.auth.openai.com; HttpOnly;
+        Secure; SameSite=None
+      - __cflb=0H28w2ZepuU3KZxNdeQ1ZimjzeUnz4LBVuMdbSJ95zd; SameSite=None; Secure;
+        path=/; expires=Thu, 16-Apr-26 05:52:12 GMT; HttpOnly
+      - _cfuvid=t94uG9ssv8KmXHYuuxA_VD7mAk5XJBemeLLnrg5RZ8s-1776316932896-0.0.1.1-604800000;
+        path=/; domain=.auth.openai.com; HttpOnly; Secure; SameSite=None
+      - oai-did=1174f2dd-2c61-44f9-a940-d8b3f43b09e6; path=/; Domain=.openai.com;
+        Max-Age=31536000;
+      - unified_session_manifest=eyJhbGciOiJFUzI1NiIsInR5cCI6IkpXVCJ9.eyJuYW1lcyI6W119.bqip7nDexZRmEEq3WvjSni7t9vBBbJcH_V8YB-A43yLrjTPzhAtNbtAR_UBad6HRoJ39YijTKZck2BVjrF368w;
+        path=/; Domain=auth.openai.com; Max-Age=34560000; samesite=lax; httponly;
+        secure
+      X-Openai-Proxy-Wasm:
+      - v0.1
+      Cf-Cache-Status:
+      - DYNAMIC
+      Report-To:
+      - '{"endpoints":[{"url":"https:\/\/a.nel.cloudflare.com\/report\/v4?s=ALb%2F3z4KOnf%2FU1c%2BTbeRdCAiJL%2FBCZBfRtWG6lmOahDi3wzH%2BKsuIyTFYmfgD45bL93RYa43pnV48avZzknuWiswW3fGlqfHBFfNVMl9PmhV5YB50%2BWRK4JfeK4h3Z5RY6%2Bk%2Fh91HzbuOowdpg%3D%3D"}],"group":"cf-nel","max_age":604800}'
+      Nel:
+      - '{"success_fraction":0.1,"report_to":"cf-nel","max_age":604800}'
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Timing-Allow-Origin:
+      - "*"
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - <CF_RAY>
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: ASCII-8BIT
+      string: |-
+        {
+          "access_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiNzJmN2U2NjUtNWY3Zi00Zjk1LThiNmItMWEyYzQyZTlkM2FmIn19.signature",
+          "expires_in": 864000,
+          "id_token": "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiNzJmN2U2NjUtNWY3Zi00Zjk1LThiNmItMWEyYzQyZTlkM2FmIn19.signature",
+          "refresh_token": "vcr-refresh-token",
+          "scope": "openid profile email offline_access",
+          "token_type": "bearer"
+        }
+  recorded_at: Thu, 16 Apr 2026 05:22:12 GMT
+recorded_with: VCR 6.4.0

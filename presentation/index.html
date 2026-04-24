@@ -1,0 +1,2282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Detritus Presentation</title>
+  <style>
+    :root {
+      --paper: #fcfbf5;
+      --ink: #111111;
+      --muted: #645f55;
+      --accent: #ff4d21;
+      --accent-2: #1358ff;
+      --accent-3: #00a76f;
+      --accent-4: #ffc400;
+      --shadow: 0 18px 50px rgba(0, 0, 0, 0.16);
+      --slide-pad: clamp(28px, 5vw, 72px);
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html, body {
+      margin: 0;
+      height: 100%;
+      background: #efece3;
+      color: var(--ink);
+      overflow: hidden;
+    }
+
+    body {
+      font-family: Georgia, "Times New Roman", serif;
+    }
+
+    a {
+      color: inherit;
+      text-decoration-thickness: 0.12em;
+      text-underline-offset: 0.16em;
+    }
+
+    button {
+      font: inherit;
+    }
+
+    .deck {
+      position: relative;
+      height: 100vh;
+      overflow: hidden;
+      background:
+        radial-gradient(circle at top left, rgba(255, 201, 0, 0.14), transparent 24%),
+        radial-gradient(circle at bottom right, rgba(19, 88, 255, 0.1), transparent 28%),
+        #efece3;
+    }
+
+    .slides {
+      height: 100%;
+      width: 100%;
+      transition: transform 720ms cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide {
+      position: relative;
+      height: 100vh;
+      padding: var(--slide-pad);
+      overflow: hidden;
+      isolation: isolate;
+    }
+
+    .slide::before,
+    .slide::after {
+      content: "";
+      position: absolute;
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .eyebrow {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.7rem;
+      margin-bottom: 1rem;
+      font-size: clamp(0.85rem, 1vw, 1rem);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+    }
+
+    .eyebrow::before {
+      content: "";
+      width: 2.2rem;
+      height: 0.34rem;
+      background: currentColor;
+      border-radius: 999px;
+    }
+
+    .controls {
+      position: fixed;
+      top: 18px;
+      right: 18px;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 10px 14px;
+      background: rgba(255, 255, 255, 0.92);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      border-radius: 999px;
+      box-shadow: 0 10px 30px rgba(0, 0, 0, 0.08);
+      backdrop-filter: blur(12px);
+    }
+
+    .controls button,
+    .notes-toggle {
+      border: 0;
+      border-radius: 999px;
+      padding: 0.7rem 1rem;
+      background: #111;
+      color: #fff;
+      cursor: pointer;
+      transition: transform 180ms ease, opacity 180ms ease, background 180ms ease;
+    }
+
+    .controls button:hover,
+    .notes-toggle:hover,
+    .nav-dot:hover {
+      transform: translateY(-1px);
+    }
+
+    .counter {
+      font-family: "Courier New", Courier, monospace;
+      font-weight: 700;
+      color: #111;
+      min-width: 4.6rem;
+      text-align: center;
+    }
+
+    .side-nav {
+      position: fixed;
+      left: 20px;
+      top: 50%;
+      z-index: 50;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      transform: translateY(-50%);
+    }
+
+    .nav-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 999px;
+      border: 2px solid rgba(0, 0, 0, 0.24);
+      background: rgba(255, 255, 255, 0.6);
+      cursor: pointer;
+      transition: transform 180ms ease, background 180ms ease, border-color 180ms ease;
+    }
+
+    .nav-dot.active {
+      background: #111;
+      border-color: #111;
+    }
+
+    .progress {
+      position: fixed;
+      left: 0;
+      bottom: 0;
+      z-index: 60;
+      width: 100%;
+      height: 8px;
+      background: rgba(0, 0, 0, 0.08);
+    }
+
+    .progress-bar {
+      height: 100%;
+      width: 12.5%;
+      background: linear-gradient(90deg, #ff4d21, #1358ff 70%, #00a76f);
+      transition: width 420ms ease;
+    }
+
+    .notes {
+      position: fixed;
+      right: 18px;
+      bottom: 20px;
+      z-index: 40;
+      max-width: min(34vw, 520px);
+      padding: 18px 20px;
+      border-radius: 22px;
+      background: rgba(255, 255, 255, 0.94);
+      box-shadow: var(--shadow);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      display: none;
+    }
+
+    .notes.show {
+      display: block;
+    }
+
+    .notes strong {
+      display: block;
+      margin-bottom: 0.45rem;
+      font-family: "Courier New", Courier, monospace;
+      text-transform: uppercase;
+      letter-spacing: 0.12em;
+      font-size: 0.84rem;
+    }
+
+    .notes p {
+      margin: 0;
+      line-height: 1.45;
+      font-size: 1rem;
+      color: #2f2a23;
+    }
+
+    .hint {
+      position: fixed;
+      left: 20px;
+      bottom: 18px;
+      z-index: 50;
+      padding: 0.55rem 0.85rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.85);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      font-family: "Courier New", Courier, monospace;
+      font-size: 0.84rem;
+    }
+
+    .cover {
+      background:
+        linear-gradient(130deg, #fffef8 0%, #fffef8 55%, #ffd84c 55%, #ffd84c 63%, #fffef8 63%, #fffef8 100%);
+    }
+
+    .cover::before {
+      inset: 4% 6% auto auto;
+      width: 27vw;
+      height: 27vw;
+      background:
+        radial-gradient(circle at 30% 35%, #ff5c39 0 22%, transparent 23%),
+        radial-gradient(circle at 70% 28%, #1358ff 0 18%, transparent 19%),
+        radial-gradient(circle at 54% 72%, #00a76f 0 21%, transparent 22%);
+      filter: blur(0.4px);
+      animation: wobble 8s ease-in-out infinite;
+      opacity: 0.9;
+    }
+
+    .cover::after {
+      left: -8vw;
+      bottom: -10vw;
+      width: 48vw;
+      height: 28vw;
+      background: linear-gradient(135deg, rgba(19, 88, 255, 0.15), rgba(255, 77, 33, 0.18));
+      border-radius: 55% 45% 70% 30% / 49% 40% 60% 51%;
+      animation: drift 13s linear infinite alternate;
+    }
+
+    .cover-grid {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      align-items: end;
+      gap: 2rem;
+      height: 100%;
+    }
+
+    .cover h1 {
+      margin: 0;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: clamp(4rem, 11vw, 10rem);
+      line-height: 0.88;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+      transform: rotate(-2deg);
+      text-wrap: balance;
+    }
+
+    .cover .subhead {
+      margin-top: 1.25rem;
+      max-width: 24ch;
+      font-size: clamp(1.35rem, 2.5vw, 2.2rem);
+      line-height: 1.05;
+      font-family: "Trebuchet MS", "Gill Sans", sans-serif;
+    }
+
+    .sticker-column {
+      position: relative;
+      min-height: 100%;
+    }
+
+    .sticker {
+      position: absolute;
+      padding: 1rem 1.2rem;
+      border-radius: 1.3rem;
+      box-shadow: var(--shadow);
+      font-weight: 700;
+      max-width: 16rem;
+    }
+
+    .sticker.one {
+      top: 8%;
+      right: 18%;
+      background: #111;
+      color: #fff;
+      transform: rotate(8deg);
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .sticker.two {
+      top: 34%;
+      right: 4%;
+      background: #fff;
+      border: 4px solid #111;
+      transform: rotate(-7deg);
+      font-family: "Brush Script MT", "Comic Sans MS", cursive;
+      font-size: 2rem;
+      line-height: 0.9;
+    }
+
+    .sticker.three {
+      bottom: 14%;
+      right: 14%;
+      background: #ff5c39;
+      color: #fff;
+      transform: rotate(6deg);
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      text-transform: uppercase;
+      font-size: 1.5rem;
+      letter-spacing: 0.04em;
+    }
+
+    .trifecta {
+      background: linear-gradient(180deg, #f6fbff, #fff9f1);
+      font-family: "Trebuchet MS", "Gill Sans", sans-serif;
+    }
+
+    .trifecta::before {
+      inset: auto auto 5% 6%;
+      width: 24vw;
+      height: 24vw;
+      border: 18px solid rgba(19, 88, 255, 0.14);
+      border-radius: 50%;
+      animation: pulse 6s ease-in-out infinite;
+    }
+
+    .trifecta::after {
+      top: 8%;
+      right: 8%;
+      width: 16vw;
+      height: 16vw;
+      border-radius: 20%;
+      background: rgba(255, 196, 0, 0.22);
+      transform: rotate(18deg);
+      animation: tilt 9s ease-in-out infinite;
+    }
+
+    .trifecta h2 {
+      margin: 0 0 1.2rem;
+      font-size: clamp(4.8rem, 10vw, 8.8rem);
+      line-height: 0.88;
+      text-transform: none;
+      max-width: none;
+    }
+
+    .trifecta-title {
+      display: grid;
+      gap: 0.05em;
+      position: relative;
+    }
+
+    .trifecta-title-main {
+      display: block;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: -0.03em;
+      max-width: 5.4ch;
+      line-height: 0.84;
+    }
+
+    .trifecta-title-amp {
+      display: block;
+      font-family: "Brush Script MT", "Comic Sans MS", cursive;
+      font-size: 0.74em;
+      color: #ff4d21;
+      transform: rotate(-4deg);
+      margin-left: 0.35em;
+      margin-top: -0.18em;
+      line-height: 0.8;
+    }
+
+    .trifecta-title-sub {
+      display: block;
+      margin-top: -0.2em;
+      margin-left: 2.1em;
+      font-family: Georgia, "Times New Roman", serif;
+      font-style: italic;
+      font-weight: 700;
+      font-size: 0.62em;
+      letter-spacing: -0.03em;
+      max-width: none;
+      line-height: 0.88;
+      text-align: left;
+      white-space: nowrap;
+    }
+
+    .trifecta .grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1.25rem;
+      margin-top: 0.4rem;
+      transform: translateY(8vh);
+      overflow: visible;
+    }
+
+    .card {
+      min-height: 46vh;
+      padding: 1.5rem;
+      border-radius: 2rem;
+      box-shadow: var(--shadow);
+      position: relative;
+      overflow: hidden;
+    }
+
+    .trifecta .grid .card {
+      min-height: 34vh;
+      animation: cardPeek 3.1s ease-in-out infinite;
+    }
+
+    .trifecta .grid .card.model {
+      animation-delay: 0s;
+    }
+
+    .trifecta .grid .card.harness {
+      animation-delay: 0.35s;
+    }
+
+    .trifecta .grid .card.workflow {
+      animation-delay: 0.7s;
+    }
+
+    .card h3 {
+      margin: 0;
+      font-size: clamp(2rem, 4vw, 3.4rem);
+      line-height: 0.9;
+      text-transform: uppercase;
+    }
+
+    .card p {
+      margin: 1rem 0 0;
+      font-size: clamp(1.05rem, 1.6vw, 1.4rem);
+      line-height: 1.25;
+      max-width: 18ch;
+    }
+
+    .card.model {
+      background: #1358ff;
+      color: #fff;
+    }
+
+    .card.harness {
+      background: #fff;
+      border: 4px dashed #111;
+    }
+
+    .card.workflow {
+      background: #d7ffe1;
+      transform: rotate(-2deg);
+    }
+
+    .card .badge {
+      position: absolute;
+      right: 1rem;
+      bottom: 1rem;
+      padding: 0.5rem 0.8rem;
+      border-radius: 999px;
+      font-size: 0.9rem;
+      font-weight: 700;
+      background: rgba(255, 255, 255, 0.2);
+      backdrop-filter: blur(6px);
+    }
+
+    .card.harness .badge {
+      background: #111;
+      color: #fff;
+    }
+
+    .card.workflow .badge {
+      background: #00a76f;
+      color: #fff;
+    }
+
+    .emperor {
+      background:
+        linear-gradient(180deg, #fffbf0, #fff4f4),
+        #fff8ef;
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    }
+
+    .emperor::before {
+      top: 10%;
+      right: 8%;
+      width: 30vw;
+      height: 76vh;
+      background:
+        radial-gradient(circle at 55% 16%, #111 0 3.2%, transparent 3.4%),
+        radial-gradient(circle at 45% 16%, #111 0 3.2%, transparent 3.4%),
+        radial-gradient(circle at 50% 24%, #ffb0bf 0 4%, transparent 4.4%),
+        linear-gradient(#ffd7a6 0 0) center 32% / 24% 18% no-repeat,
+        linear-gradient(#ffd7a6 0 0) center 58% / 18% 34% no-repeat,
+        linear-gradient(#ffd7a6 0 0) 34% 60% / 10% 28% no-repeat,
+        linear-gradient(#ffd7a6 0 0) 66% 60% / 10% 28% no-repeat,
+        linear-gradient(#ffd7a6 0 0) 42% 88% / 9% 24% no-repeat,
+        linear-gradient(#ffd7a6 0 0) 58% 88% / 9% 24% no-repeat;
+      opacity: 0.46;
+      transform: rotate(4deg);
+      filter: drop-shadow(0 16px 20px rgba(0, 0, 0, 0.09));
+      animation: sway 7s ease-in-out infinite;
+    }
+
+    .emperor blockquote {
+      margin: 0;
+      max-width: 11ch;
+      font-size: clamp(4rem, 9vw, 8.2rem);
+      line-height: 0.9;
+      font-style: italic;
+    }
+
+    .emperor-layout {
+      display: grid;
+      grid-template-columns: 0.95fr 1.05fr;
+      gap: 2rem;
+      align-items: center;
+      min-height: calc(100vh - (2 * var(--slide-pad)));
+    }
+
+    .emperor-visual {
+      position: relative;
+      justify-self: end;
+      width: min(100%, 42vw);
+    }
+
+    .emperor-visual::before {
+      content: "";
+      position: absolute;
+      inset: -1.25rem;
+      border-radius: 2rem;
+      background: linear-gradient(135deg, rgba(255, 77, 33, 0.14), rgba(19, 88, 255, 0.12));
+      transform: rotate(-3deg);
+      z-index: -1;
+    }
+
+    .emperor-image {
+      display: block;
+      width: 100%;
+      height: auto;
+      border-radius: 1.6rem;
+      background: rgba(255, 255, 255, 0.92);
+      border: 6px solid #fff;
+      box-shadow: var(--shadow);
+      object-fit: contain;
+      max-height: 68vh;
+    }
+
+    .emperor .aside {
+      margin-top: 2rem;
+      max-width: 22ch;
+      padding: 1.2rem 1.4rem;
+      border-left: 10px solid #ff4d21;
+      background: rgba(255, 255, 255, 0.76);
+      font-size: clamp(1.15rem, 1.9vw, 1.6rem);
+      line-height: 1.22;
+      box-shadow: var(--shadow);
+    }
+
+    .emperor .links {
+      position: absolute;
+      left: var(--slide-pad);
+      bottom: calc(var(--slide-pad) + 0.5rem);
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      max-width: 60vw;
+    }
+
+    .emperor .links a {
+      padding: 0.7rem 1rem;
+      border-radius: 999px;
+      background: #fff;
+      box-shadow: var(--shadow);
+      font-family: "Courier New", Courier, monospace;
+      text-decoration: none;
+    }
+
+    .detritus {
+      background:
+        linear-gradient(125deg, #fff 0 52%, #fff2d0 52% 100%);
+      font-family: "Courier New", Courier, monospace;
+    }
+
+    .detritus::before {
+      inset: 7% 7% auto auto;
+      width: 24vw;
+      height: 24vw;
+      background:
+        linear-gradient(90deg, rgba(0, 0, 0, 0.08) 1px, transparent 1px),
+        linear-gradient(rgba(0, 0, 0, 0.08) 1px, transparent 1px);
+      background-size: 18px 18px;
+      transform: rotate(8deg);
+    }
+
+    .detritus .layout {
+      display: grid;
+      grid-template-columns: 0.72fr 1.28fr;
+      gap: 1.25rem;
+      align-items: center;
+      height: 100%;
+    }
+
+    .detritus h2 {
+      margin: 0;
+      font-size: clamp(4rem, 9vw, 8rem);
+      line-height: 0.88;
+      letter-spacing: -0.06em;
+    }
+
+    .terminal {
+      position: relative;
+      overflow: visible;
+      width: min(100%, 58vw);
+      justify-self: center;
+      transform: rotate(3.8deg);
+    }
+
+    .terminal::before,
+    .terminal::after {
+      content: "";
+      position: absolute;
+      top: -22px;
+      width: 132px;
+      height: 38px;
+      border-radius: 0.35rem;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(229, 214, 164, 0.72));
+      border: 1px solid rgba(117, 101, 56, 0.16);
+      box-shadow: 0 8px 14px rgba(0, 0, 0, 0.08);
+      opacity: 0.92;
+      z-index: 2;
+    }
+
+    .terminal::before {
+      left: 8%;
+      transform: rotate(-11deg);
+    }
+
+    .terminal::after {
+      right: 10%;
+      transform: rotate(14deg);
+    }
+
+    .terminal img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: 74vh;
+      object-fit: contain;
+      border-radius: 1.1rem;
+      background: #fff;
+      border: 10px solid #fff;
+      box-shadow:
+        inset 0 0 0 1px rgba(0, 0, 0, 0.05),
+        var(--shadow);
+    }
+
+    .emperor-side-image {
+      position: absolute;
+      right: 22%;
+      bottom: 10%;
+      width: min(18vw, 240px);
+      border-radius: 0.8rem;
+      border: 8px solid #fff;
+      background: #fff;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.18);
+      transform: rotate(6deg);
+    }
+
+    .repo-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 1rem;
+      margin-top: 1.6rem;
+    }
+
+    .repo-links a {
+      padding: 0.85rem 1rem;
+      border-radius: 999px;
+      background: #111;
+      color: #fff;
+      text-decoration: none;
+      font-weight: 700;
+      box-shadow: var(--shadow);
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 80;
+      display: none;
+      place-items: center;
+      padding: 1.5rem;
+      background:
+        radial-gradient(circle at 20% 16%, rgba(255, 196, 0, 0.12), transparent 22%),
+        radial-gradient(circle at 80% 78%, rgba(19, 88, 255, 0.12), transparent 24%),
+        rgba(255, 251, 240, 0.9);
+      backdrop-filter: blur(10px);
+    }
+
+    .lightbox.show {
+      display: grid;
+    }
+
+    .lightbox-frame {
+      position: relative;
+      width: min(96vw, 1440px);
+      max-height: 94vh;
+      padding: 1.2rem 1.2rem 1.5rem;
+      border-radius: 1.8rem;
+      background: #fff;
+      box-shadow: 0 24px 80px rgba(0, 0, 0, 0.24);
+      border: 1px solid rgba(0, 0, 0, 0.08);
+      transform: rotate(var(--lightbox-tilt, -2.6deg));
+      transform-origin: center center;
+    }
+
+    .lightbox-frame::before,
+    .lightbox-frame::after {
+      content: "";
+      position: absolute;
+      top: -22px;
+      width: 132px;
+      height: 38px;
+      border-radius: 0.35rem;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(229, 214, 164, 0.72));
+      border: 1px solid rgba(117, 101, 56, 0.16);
+      box-shadow: 0 8px 14px rgba(0, 0, 0, 0.08);
+      opacity: 0.92;
+      z-index: 2;
+    }
+
+    .lightbox-frame::before {
+      left: 8%;
+      transform: rotate(-11deg);
+    }
+
+    .lightbox-frame::after {
+      right: 10%;
+      transform: rotate(14deg);
+    }
+
+    .lightbox-close {
+      position: absolute;
+      top: 14px;
+      right: 14px;
+      border: 0;
+      border-radius: 999px;
+      width: 2.6rem;
+      height: 2.6rem;
+      background: #111;
+      color: #fff;
+      font-size: 1.2rem;
+      cursor: pointer;
+    }
+
+    .lightbox-title {
+      margin: 0 3rem 0.8rem 0.3rem;
+      font-family: "Courier New", Courier, monospace;
+      font-size: 1rem;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .lightbox img {
+      display: block;
+      width: 100%;
+      height: auto;
+      max-height: calc(94vh - 5.6rem);
+      object-fit: contain;
+      border-radius: 1rem;
+      border: 10px solid #fff;
+      box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.05);
+    }
+
+    .demo {
+      display: grid;
+      place-items: center;
+      background:
+        radial-gradient(circle at center, rgba(255, 255, 255, 0.65), rgba(255, 255, 255, 0.1) 36%, transparent 40%),
+        linear-gradient(120deg, #fff, #dff2ff 35%, #fff0d6 68%, #fff);
+      text-align: center;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+    }
+
+    .demo::before {
+      inset: auto auto 6% 8%;
+      width: 24vw;
+      height: 24vw;
+      border: 18px solid rgba(255, 77, 33, 0.2);
+      border-radius: 50%;
+      animation: spin 16s linear infinite;
+    }
+
+    .demo::after {
+      inset: 10% 10% auto auto;
+      width: 14vw;
+      height: 14vw;
+      background: #1358ff;
+      clip-path: polygon(50% 0%, 100% 50%, 50% 100%, 0% 50%);
+      opacity: 0.2;
+      animation: pulse 5s ease-in-out infinite;
+    }
+
+    .demo .mega {
+      margin: 0;
+      font-size: clamp(5rem, 15vw, 12rem);
+      line-height: 0.84;
+      text-transform: uppercase;
+      color: #111;
+      text-shadow:
+        8px 8px 0 #ffcf24,
+        16px 16px 0 rgba(19, 88, 255, 0.22);
+      animation: bounce 3.2s ease-in-out infinite;
+    }
+
+    .demo .mini {
+      margin-top: 1.2rem;
+      font-size: clamp(1.3rem, 2.2vw, 1.9rem);
+      font-family: "Courier New", Courier, monospace;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .why {
+      background: #fffdfa;
+      font-family: "Trebuchet MS", "Gill Sans", sans-serif;
+    }
+
+    .why::before {
+      inset: auto 8% 10% auto;
+      width: 20vw;
+      height: 20vw;
+      background: #00a76f;
+      border-radius: 34% 66% 53% 47% / 57% 38% 62% 43%;
+      opacity: 0.16;
+      animation: drift 12s ease-in-out infinite alternate;
+    }
+
+    .why h2 {
+      margin: 0 0 1.2rem;
+      font-family: "Arial Black", Impact, sans-serif;
+      font-size: clamp(3.7rem, 8vw, 7rem);
+      line-height: 0.9;
+      max-width: 10ch;
+      text-transform: uppercase;
+    }
+
+    .why-intro {
+      display: grid;
+      grid-template-columns: 0.88fr 1.12fr;
+      align-items: center;
+      gap: 1rem;
+      min-height: calc(100vh - (2 * var(--slide-pad)));
+      text-align: left;
+    }
+
+    .why-intro h2 {
+      margin: 0;
+      max-width: 7ch;
+      font-family: "Times New Roman", Georgia, serif;
+      font-size: clamp(4.8rem, 10.6vw, 8.8rem);
+      line-height: 0.84;
+      font-style: italic;
+      letter-spacing: -0.06em;
+      text-shadow: none;
+      transform: skew(-8deg) rotate(-4deg);
+    }
+
+    .why-intro .eyebrow {
+      margin-bottom: 1rem;
+      font-size: clamp(0.95rem, 1.2vw, 1.15rem);
+    }
+
+    .why-intro-copy {
+      position: relative;
+      z-index: 1;
+      overflow: visible;
+    }
+
+    .why-intro-copy::before {
+      content: "WHY";
+      position: absolute;
+      left: -0.08em;
+      top: -0.34em;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: clamp(7rem, 16vw, 13rem);
+      line-height: 0.8;
+      color: rgba(255, 77, 33, 0.16);
+      letter-spacing: -0.06em;
+      transform: rotate(-8deg);
+      pointer-events: none;
+      z-index: -1;
+    }
+
+    .why-intro-copy::after {
+      content: "OWN?";
+      position: absolute;
+      right: 4%;
+      bottom: -0.38em;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(1.2rem, 2.2vw, 2rem);
+      padding: 0.35rem 0.6rem;
+      background: #111;
+      color: #fff;
+      transform: rotate(5deg);
+      pointer-events: none;
+    }
+
+    .why-intro-why-sticker {
+      position: absolute;
+      right: -8%;
+      bottom: 4%;
+      z-index: 20;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: clamp(4.8rem, 9vw, 8.2rem);
+      line-height: 0.82;
+      text-transform: uppercase;
+      color: #ff3b1f;
+      letter-spacing: -0.06em;
+      transform: rotate(18deg);
+      text-shadow: 4px 4px 0 rgba(255, 255, 255, 0.28);
+      pointer-events: none;
+      white-space: nowrap;
+    }
+
+    .why-intro-art {
+      position: relative;
+      min-height: 36rem;
+    }
+
+    .why-intro-art::before {
+      content: "";
+      position: absolute;
+      inset: 10% 22% 12% 10%;
+      border-radius: 46% 54% 48% 52% / 58% 43% 57% 42%;
+      background:
+        repeating-linear-gradient(
+          -18deg,
+          rgba(255, 255, 255, 0.92) 0 18px,
+          rgba(255, 237, 179, 0.78) 18px 36px
+        );
+      border: 3px solid rgba(17, 17, 17, 0.82);
+      transform: rotate(-12deg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.16);
+    }
+
+    .why-intro-art::after {
+      content: "";
+      position: absolute;
+      inset: 16% 6% 6% 26%;
+      border-radius: 1.4rem;
+      background:
+        linear-gradient(180deg, rgba(255,255,255,0.92), rgba(248,244,232,0.98));
+      border: 10px solid rgba(17, 17, 17, 0.92);
+      transform: rotate(11deg);
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.14);
+    }
+
+    .why-intro-note {
+      position: absolute;
+      left: 2%;
+      bottom: 10%;
+      z-index: 2;
+      max-width: 18ch;
+      padding: 1rem 1.1rem;
+      border-radius: 1.4rem;
+      background: #fff;
+      border: 3px solid #111;
+      box-shadow: var(--shadow);
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(0.95rem, 1.25vw, 1.1rem);
+      line-height: 1.2;
+      transform: rotate(-8deg);
+      text-transform: uppercase;
+    }
+
+    .why-intro-note::before {
+      content: "";
+      position: absolute;
+      top: -16px;
+      left: 18%;
+      width: 92px;
+      height: 28px;
+      border-radius: 0.35rem;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.78), rgba(229, 214, 164, 0.72));
+      border: 1px solid rgba(117, 101, 56, 0.16);
+      transform: rotate(-9deg);
+    }
+
+    .why-intro-board-image {
+      position: absolute;
+      inset: -2% -10% -9% 2%;
+      z-index: 2;
+      width: auto;
+      height: auto;
+      max-width: none;
+      max-height: none;
+      object-fit: cover;
+      border-radius: 0.6rem;
+      border: 10px solid rgba(255, 255, 255, 0.95);
+      transform: rotate(-9deg) scale(1.38);
+      transform-origin: center center;
+      box-shadow: 0 18px 36px rgba(0, 0, 0, 0.16);
+    }
+
+    .why-intro-ring,
+    .why-intro-burst {
+      position: absolute;
+      pointer-events: none;
+    }
+
+    .why-intro-ring {
+      right: 0;
+      top: 2%;
+      width: 11rem;
+      height: 11rem;
+      border: 12px dotted #1358ff;
+      border-radius: 50%;
+      transform: rotate(16deg);
+    }
+
+    .why-intro-burst {
+      left: 32%;
+      top: 4%;
+      padding: 0.55rem 0.8rem;
+      background: #ff4d21;
+      color: #fff;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: clamp(1rem, 1.8vw, 1.4rem);
+      text-transform: uppercase;
+      clip-path: polygon(50% 0%, 64% 18%, 84% 7%, 78% 29%, 100% 34%, 82% 50%, 100% 66%, 77% 71%, 84% 93%, 63% 82%, 50% 100%, 37% 82%, 16% 93%, 23% 71%, 0% 66%, 18% 50%, 0% 34%, 22% 29%, 16% 7%, 36% 18%);
+      transform: rotate(-12deg);
+      box-shadow: 0 14px 28px rgba(255, 77, 33, 0.24);
+    }
+
+    .reasons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 1.2rem;
+      margin-top: 2rem;
+    }
+
+    .reason {
+      padding: 1.3rem 1.4rem;
+      border-radius: 1.8rem;
+      background: #fff;
+      border: 3px solid #111;
+      box-shadow: var(--shadow);
+      transform: rotate(var(--tilt));
+    }
+
+    .reason strong {
+      display: block;
+      margin-bottom: 0.7rem;
+      font-size: clamp(1.2rem, 2vw, 1.65rem);
+      line-height: 1.05;
+    }
+
+    .reason p {
+      margin: 0;
+      font-size: clamp(1rem, 1.45vw, 1.22rem);
+      line-height: 1.25;
+    }
+
+    .why .footer {
+      margin-top: 1.4rem;
+      max-width: 48ch;
+      font-size: clamp(1.05rem, 1.7vw, 1.3rem);
+      line-height: 1.22;
+      color: #2e2a24;
+    }
+
+    .argument-slide {
+      position: relative;
+    }
+
+    .argument-slide .why-copy {
+      opacity: 1;
+    }
+
+    .argument-slide .stamp-stack {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      z-index: 4;
+    }
+
+    .argument-slide .stamp-card {
+      position: absolute;
+      left: 50%;
+      top: 54%;
+      z-index: 4;
+      width: min(84vw, 1100px);
+      min-height: min(44vw, 520px);
+      padding: 1.7rem 2rem 1.6rem;
+      background:
+        linear-gradient(180deg, rgba(255, 255, 255, 0.96), rgba(251, 247, 236, 0.98));
+      border: 1px solid rgba(92, 76, 36, 0.12);
+      border-radius: 0.6rem;
+      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.18);
+      transform: translate(-50%, -50%) rotate(var(--card-rotate, 4deg));
+      max-width: none;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .argument-slide .stamp-card::before,
+    .argument-slide .stamp-card::after {
+      content: "";
+      position: absolute;
+      top: -18px;
+      width: 110px;
+      height: 30px;
+      border-radius: 0.35rem;
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0.76), rgba(229, 214, 164, 0.7));
+      border: 1px solid rgba(117, 101, 56, 0.14);
+      box-shadow: 0 6px 12px rgba(0, 0, 0, 0.06);
+      opacity: 0.92;
+    }
+
+    .argument-slide .stamp-card::before {
+      left: 10%;
+      transform: rotate(-10deg);
+    }
+
+    .argument-slide .stamp-card::after {
+      right: 12%;
+      transform: rotate(11deg);
+    }
+
+    .stamp-chain {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 1rem;
+      flex-wrap: wrap;
+      margin-bottom: 1.25rem;
+    }
+
+    .chain-card {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 9rem;
+      min-height: 6.2rem;
+      padding: 1rem 1.25rem;
+      border-radius: 1.6rem;
+      background: #fffef9;
+      border: 3px solid rgba(17, 17, 17, 0.9);
+      box-shadow: 0 16px 32px rgba(0, 0, 0, 0.12);
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: clamp(2rem, 3.8vw, 3.2rem);
+      line-height: 0.95;
+      text-transform: uppercase;
+      text-align: center;
+    }
+
+    .chain-card.small {
+      min-width: 7.8rem;
+    }
+
+    .chain-arrow {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      width: clamp(4.6rem, 7vw, 7rem);
+      height: clamp(2.4rem, 3.6vw, 3.6rem);
+      transform: rotate(var(--arrow-rotate, -8deg)) translateY(-0.05em);
+      filter: drop-shadow(2px 2px 0 rgba(11, 143, 98, 0.14));
+    }
+
+    .chain-arrow svg {
+      display: block;
+      width: 100%;
+      height: 100%;
+      overflow: visible;
+    }
+
+    .chain-arrow path {
+      fill: none;
+      stroke: #0b8f62;
+      stroke-width: 10;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .stamp-caption {
+      margin: 0 auto;
+      max-width: 30ch;
+      padding: 0 0.6rem;
+      font-size: clamp(1.65rem, 2.8vw, 2.4rem);
+      line-height: 1.14;
+      text-align: center;
+      text-wrap: balance;
+      color: #111;
+      text-shadow: 0 2px 0 rgba(255, 255, 255, 0.65);
+    }
+
+    .argument-slide .stamp-card.is-orange {
+      filter: drop-shadow(0 18px 34px rgba(255, 77, 33, 0.18));
+      width: min(92vw, 1320px);
+    }
+
+    .argument-slide .stamp-card.is-green {
+      filter: drop-shadow(0 18px 34px rgba(0, 167, 111, 0.2));
+    }
+
+    .argument-slide .stamp-card.is-yellow {
+      filter: drop-shadow(0 18px 34px rgba(255, 196, 0, 0.22));
+    }
+
+    .argument-slide .stamp-card.is-yellow .stamp-chain {
+      gap: 1.2rem;
+      margin-bottom: 1.4rem;
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card {
+      background: linear-gradient(180deg, #fff9c8, #ffe78e);
+      border-color: #ff7a00;
+      box-shadow:
+        0 16px 32px rgba(255, 122, 0, 0.18),
+        inset 0 0 0 1px rgba(255, 255, 255, 0.45);
+      transform: rotate(var(--fun-tilt, 0deg));
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card.fun-1 {
+      font-size: clamp(2rem, 3.8vw, 3.1rem);
+      min-width: 8.5rem;
+      min-height: 5.8rem;
+      --fun-tilt: -6deg;
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card.fun-2 {
+      font-size: clamp(2.6rem, 4.8vw, 4.2rem);
+      min-width: 10rem;
+      min-height: 6.6rem;
+      --fun-tilt: 4deg;
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card.fun-3 {
+      font-size: clamp(3.4rem, 6.2vw, 5.4rem);
+      min-width: 12.6rem;
+      min-height: 7.8rem;
+      --fun-tilt: -3deg;
+      background: linear-gradient(180deg, #fff36b, #ffc400);
+      position: relative;
+      overflow: visible;
+      color: #7a1400;
+      text-shadow:
+        0 0 8px rgba(255, 255, 255, 0.6),
+        0 -2px 0 rgba(255, 120, 0, 0.18);
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card.fun-3::before {
+      content: "🔥";
+      position: absolute;
+      left: 50%;
+      top: -1.05em;
+      font-size: 0.88em;
+      line-height: 1;
+      transform: translateX(-50%);
+      filter: saturate(1.15) drop-shadow(0 8px 12px rgba(255, 90, 0, 0.28));
+      animation: flameFlicker 1.05s ease-in-out infinite alternate;
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card.fun-3::after {
+      content: "🔥";
+      position: absolute;
+      left: 24%;
+      top: -0.9em;
+      font-size: 0.78em;
+      line-height: 1;
+      transform: rotate(-8deg);
+      filter: saturate(1.15) drop-shadow(0 8px 12px rgba(255, 90, 0, 0.22));
+      animation: flameFlicker 0.92s ease-in-out infinite alternate-reverse;
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-card.fun-3 .fun-flame {
+      position: absolute;
+      top: -0.92em;
+      right: 20%;
+      font-size: 0.8em;
+      line-height: 1;
+      filter: saturate(1.15) drop-shadow(0 8px 12px rgba(255, 90, 0, 0.24));
+      animation: flameFlicker 1.18s ease-in-out infinite alternate;
+      animation-delay: 0.2s;
+      pointer-events: none;
+    }
+
+    .argument-slide .stamp-card.is-yellow .chain-arrow path {
+      stroke: #ff4d21;
+      stroke-width: 12;
+    }
+
+    .argument-slide .stamp-card.is-yellow .stamp-caption {
+      font-size: clamp(1.8rem, 3vw, 2.8rem);
+      color: #c24300;
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      text-transform: uppercase;
+      letter-spacing: 0.01em;
+    }
+
+    .argument-slide .stamp-card.previous-stamp {
+      opacity: 0.96;
+    }
+
+    .argument-slide .stamp-card.layer-1 {
+      left: 45.5%;
+      top: 56%;
+    }
+
+    .argument-slide .stamp-card.layer-2 {
+      left: 52.5%;
+      top: 52.5%;
+    }
+
+    .argument-slide .stamp-card.layer-3 {
+      left: 48.5%;
+      top: 58%;
+    }
+
+    .argument-slide .stamp-card.current-stamp {
+      animation: stampIn 620ms cubic-bezier(0.2, 0.9, 0.2, 1);
+    }
+
+    .pi {
+      background:
+        linear-gradient(180deg, #fdfffe, #eefbf5);
+      font-family: "Lucida Console", Monaco, monospace;
+    }
+
+    .pi::before {
+      top: 50%;
+      left: 9%;
+      width: 30vw;
+      height: 30vw;
+      border: 12px dotted rgba(17, 17, 17, 0.18);
+      border-radius: 50%;
+      transform: translateY(-50%);
+      animation: spin 24s linear infinite;
+    }
+
+    .pi .layout {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: calc(100vh - (2 * var(--slide-pad)));
+      overflow: hidden;
+    }
+
+    .pi-link {
+      position: relative;
+      z-index: 3;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1rem 1.4rem;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.84);
+      border: 2px solid rgba(17, 17, 17, 0.12);
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.12);
+      font-family: Impact, Haettenschweiler, "Arial Black", sans-serif;
+      font-size: clamp(3rem, 7vw, 6.4rem);
+      line-height: 0.9;
+      letter-spacing: -0.04em;
+      text-align: center;
+      text-decoration: none;
+      color: #111;
+      text-transform: lowercase;
+    }
+
+    .pi-vortex {
+      position: absolute;
+      inset: -10% 0 10% 0;
+      display: grid;
+      place-items: center;
+      pointer-events: none;
+    }
+
+    .pi-ring {
+      position: absolute;
+      inset: 50% auto auto 50%;
+      width: var(--size);
+      height: var(--size);
+      transform: translate(-50%, -50%) rotate(0deg);
+      animation: spin var(--duration) linear infinite;
+      opacity: var(--opacity, 1);
+    }
+
+    .pi-ring.reverse {
+      animation-direction: reverse;
+    }
+
+    .pi-glyph {
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: var(--glyph-size);
+      line-height: 1;
+      color: var(--glyph-color, #111);
+      transform:
+        rotate(var(--angle))
+        translateY(calc(var(--size) / -2))
+        rotate(calc(var(--angle) * -1));
+      text-shadow: 0 4px 12px rgba(255, 255, 255, 0.4);
+    }
+
+    .conclusion {
+      background:
+        linear-gradient(145deg, #fff 0%, #fff 45%, #edf4ff 45%, #edf4ff 100%);
+      font-family: "Palatino Linotype", "Book Antiqua", Palatino, serif;
+    }
+
+    .conclusion::before {
+      top: -10%;
+      right: -8%;
+      width: 32vw;
+      height: 32vw;
+      background: rgba(255, 196, 0, 0.22);
+      border-radius: 50%;
+      animation: pulse 8s ease-in-out infinite;
+    }
+
+    .conclusion .headline {
+      max-width: 13ch;
+      margin: 0;
+      font-size: clamp(3.8rem, 8.6vw, 7.2rem);
+      line-height: 0.92;
+      font-style: italic;
+      text-wrap: balance;
+    }
+
+    .conclusion .grid {
+      display: grid;
+      grid-template-columns: 1.1fr 0.9fr;
+      gap: 1.4rem;
+      margin-top: 2rem;
+    }
+
+    .manifesto,
+    .warning {
+      padding: 1.5rem;
+      border-radius: 2rem;
+      box-shadow: var(--shadow);
+      background: rgba(255, 255, 255, 0.84);
+    }
+
+    .manifesto {
+      border-left: 12px solid #1358ff;
+    }
+
+    .warning {
+      border: 4px solid #ff4d21;
+      transform: rotate(-2deg);
+      font-family: "Trebuchet MS", "Gill Sans", sans-serif;
+    }
+
+    .manifesto p,
+    .warning p {
+      margin: 0.6rem 0 0;
+      font-size: clamp(1.08rem, 1.7vw, 1.38rem);
+      line-height: 1.3;
+    }
+
+    .manifesto strong,
+    .warning strong {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 1rem;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+    }
+
+    .final-line {
+      margin-top: 1.6rem;
+      font-family: "Courier New", Courier, monospace;
+      font-size: clamp(1rem, 1.5vw, 1.2rem);
+      color: #444;
+    }
+
+    @keyframes wobble {
+      0%, 100% { transform: rotate(0deg) scale(1); }
+      50% { transform: rotate(10deg) scale(1.06); }
+    }
+
+    @keyframes drift {
+      0% { transform: translate(0, 0) rotate(0deg); }
+      100% { transform: translate(30px, -18px) rotate(14deg); }
+    }
+
+    @keyframes pulse {
+      0%, 100% { transform: scale(1); opacity: 0.24; }
+      50% { transform: scale(1.08); opacity: 0.38; }
+    }
+
+    @keyframes tilt {
+      0%, 100% { transform: rotate(18deg); }
+      50% { transform: rotate(-8deg); }
+    }
+
+    @keyframes sway {
+      0%, 100% { transform: rotate(4deg) translateY(0); }
+      50% { transform: rotate(1deg) translateY(14px); }
+    }
+
+    @keyframes spin {
+      from { transform: rotate(0deg); }
+      to { transform: rotate(360deg); }
+    }
+
+    @keyframes bounce {
+      0%, 100% { transform: translateY(0); }
+      50% { transform: translateY(-16px); }
+    }
+
+    @keyframes pop {
+      0%, 100% { transform: scale(1); }
+      50% { transform: scale(1.06); }
+    }
+
+    @keyframes cardPeek {
+      0%, 100% {
+        transform: translateY(0);
+      }
+      18% {
+        transform: translateY(-1.2rem);
+      }
+      28% {
+        transform: translateY(0);
+      }
+      34% {
+        transform: translateY(-0.45rem);
+      }
+      42% {
+        transform: translateY(0);
+      }
+    }
+
+    @keyframes flameFlicker {
+      0% {
+        transform: translateY(0) scale(1) rotate(-2deg);
+        opacity: 0.9;
+      }
+      100% {
+        transform: translateY(-0.14em) scale(1.06) rotate(2deg);
+        opacity: 1;
+      }
+    }
+
+    @keyframes stampIn {
+      0% {
+        opacity: 0;
+        transform: translate(-50%, -86%) rotate(var(--card-rotate, 4deg)) scale(1.16);
+      }
+      55% {
+        opacity: 1;
+      }
+      72% {
+        transform: translate(-50%, -46%) rotate(var(--card-rotate, 4deg)) scale(1.02);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(-50%, -50%) rotate(var(--card-rotate, 4deg)) scale(1);
+      }
+    }
+
+    @media (max-width: 1100px) {
+      .cover-grid,
+      .why-intro,
+      .emperor-layout,
+      .detritus .layout,
+      .pi .layout,
+      .conclusion .grid,
+      .trifecta .grid,
+      .reasons {
+        grid-template-columns: 1fr;
+      }
+
+      .card {
+        min-height: auto;
+      }
+
+      .sticker-column {
+        min-height: 18rem;
+      }
+
+      .emperor-visual {
+        justify-self: start;
+        width: min(100%, 34rem);
+      }
+
+      .terminal {
+        width: min(100%, 42rem);
+        transform: rotate(2.4deg);
+      }
+
+      .why-intro-art {
+        min-height: 22rem;
+      }
+    }
+
+    @media (max-width: 720px) {
+      .controls {
+        left: 16px;
+        right: 16px;
+        justify-content: center;
+      }
+
+      .side-nav,
+      .hint {
+        display: none;
+      }
+
+      .notes {
+        left: 16px;
+        right: 16px;
+        max-width: none;
+      }
+
+      .lightbox {
+        padding: 1rem;
+      }
+
+      .lightbox-frame {
+        width: 100%;
+        transform: rotate(-1deg);
+      }
+
+      .slide {
+        padding-top: 92px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="deck">
+    <div class="controls" aria-label="Presentation controls">
+      <button type="button" id="prevBtn">Prev</button>
+      <div class="counter"><span id="currentIndex">1</span>/<span id="totalSlides">8</span></div>
+      <button type="button" id="nextBtn">Next</button>
+      <button type="button" id="notesBtn" class="notes-toggle">Notes</button>
+    </div>
+
+    <div class="side-nav" id="sideNav" aria-label="Slide navigation"></div>
+
+    <main class="slides" id="slides">
+      <section class="slide cover" data-title="Cover" data-notes="The framing is intentionally loud: build-your-own-agent as equal parts curiosity, annoyance, and experiment. Lean into the absurdity of the title first, then pivot into why this actually matters.">
+        <div class="cover-grid">
+          <div>
+            <div class="eyebrow">Cover / Detritus</div>
+            <h1>Detritus:<br>The Stupidest<br>Agent Ever</h1>
+            <div class="subhead">(or Building your own agent: WHYYYYYYYY?)</div>
+          </div>
+          <div class="sticker-column" aria-hidden="true">
+            <div class="sticker one">tiny model?<br>tiny harness?<br>then workflow carries everything.</div>
+            <div class="sticker two">whyyyyyy?</div>
+            <div class="sticker three">make it dumber<br>learn faster</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide trifecta" data-title="Trifecta" data-notes="cómo sé cual de las tres patas es la que produce el resultado final? cuanta influencia tiene cada una? si voy a tener un modelo local, va a ser mas chico, menos capaz que los comerciales entonces el harness y el workflow tienen que adaptarse. si yo agarro un modelo chico, y le meto un harness lo mas chico posible, todo tiene que recaer en mi workflow. entonces, hagamos el agente mas estúpido que podamos a ver cómo es ese workflow">
+        <div class="eyebrow">Model vs Harness vs Workflow</div>
+        <h2 class="trifecta-title">
+          <span class="trifecta-title-main">The Agentic Trifecta</span>
+          <span class="trifecta-title-amp">and</span>
+          <span class="trifecta-title-sub">the fantasy of running local</span>
+        </h2>
+        <div class="grid">
+          <article class="card model">
+            <h3>Model</h3>
+            <p>Weights, context limits, raw capability, basic reasoning.</p>
+            <div class="badge">brain</div>
+          </article>
+          <article class="card harness">
+            <h3>Harness</h3>
+            <p>Tools, loop, prompt shell, recovery behavior, orchestration.</p>
+            <div class="badge">exoskeleton</div>
+          </article>
+          <article class="card workflow">
+            <h3>Workflow</h3>
+            <p>What you ask it to do, in what order, with what constraints and heuristics.</p>
+            <div class="badge">force multiplier</div>
+          </article>
+        </div>
+      </section>
+
+      <section class="slide emperor" data-title="Emperor" data-notes="go - 300 lines of code and three tools. en ruby? qué puedo hacer? => asi nació Detritus">
+        <div class="emperor-layout">
+          <div>
+            <div class="eyebrow">The Emperor Has No Clothes</div>
+            <blockquote>How much agent do you actually need?</blockquote>
+            <div class="aside">
+              300 lines of Go. Three file-based tools. Enough to make the whole category feel a lot less magical.
+            </div>
+            <img class="emperor-side-image" src="a-loop-is-not.png" alt="A loop is not image">
+          </div>
+          <div class="emperor-visual">
+            <img class="emperor-image" src="no-clothes.png" alt="Illustration for The Emperor Has No Clothes">
+          </div>
+        </div>
+        <div class="links">
+          <a href="https://ampcode.com/notes/how-to-build-an-agent" target="_blank" rel="noreferrer">ampcode.com/notes/how-to-build-an-agent</a>
+        </div>
+      </section>
+
+      <section class="slide detritus" data-title="Detritus" data-notes="cómo desafío, emepece a agregarle features de claude... a ver qué tan dificil es meterle custom commands? sub agents? skills? cada feature eran 4, 10, 20 lineas de código. y super rápido. a partir de eso escribimos https://sinaptia.dev/posts/ai-agents-in-ruby-why-is-it-so-easy">
+        <div class="layout">
+          <div>
+            <div class="eyebrow">Tiny Agent, Real Thing</div>
+            <h2>Detritus</h2>
+            <p style="max-width:20ch;font-size:clamp(1.2rem,2vw,1.55rem);line-height:1.25;">A deliberately stripped-down coding agent: useful enough to work, dumb enough to reveal the workflow.</p>
+            <div class="repo-links">
+              <a href="detritus-lines-of-code.png" class="lightbox-link" data-title="Detritus Lines Of Code">`detritus.rb`</a>
+              <a href="detritus-readme.png" class="lightbox-link" data-title="Detritus README">README</a>
+              <a href="https://sinaptia.dev/posts/ai-agents-in-ruby-why-is-it-so-easy" target="_blank" rel="noreferrer">why so easy?</a>
+            </div>
+          </div>
+          <div class="terminal">
+            <img src="detritus-stood-up.png" alt="Detritus stood up screenshot">
+          </div>
+        </div>
+      </section>
+
+      <section class="slide demo" data-title="Demo" data-notes="DEMO TIME">
+        <div>
+          <div class="eyebrow" style="justify-content:center;">Switch Context</div>
+          <p class="mega">Demo Time</p>
+          <div class="mini">show the stupid little machine working</div>
+        </div>
+      </section>
+
+      <section class="slide why" data-title="Why" data-notes="WHY build your own?">
+        <div class="stamp-sequence-marker" hidden></div>
+        <div class="why-intro">
+          <div class="why-intro-copy">
+            <div class="eyebrow">Freedom Through Understanding</div>
+            <h2>Why Build Your Own?</h2>
+          </div>
+          <div class="why-intro-art" aria-hidden="true">
+            <div class="why-intro-ring"></div>
+            <div class="why-intro-burst">do it weird</div>
+            <img class="why-intro-board-image" src="xqxqxq.jpg" alt="">
+            <div class="why-intro-why-sticker">WHY</div>
+            <div class="why-intro-note">build it to see what is actually doing the work</div>
+          </div>
+        </div>
+      </section>
+
+      <section class="slide why argument-slide" data-title="Make To Understand" data-notes="First stamped variant: keep the original slide underneath as the context, then let the actual reason card dominate the room.">
+        <div class="why-copy">
+          <div class="why-intro">
+            <div class="why-intro-copy">
+              <div class="eyebrow">Freedom Through Understanding</div>
+              <h2>Why Build Your Own?</h2>
+            </div>
+            <div class="why-intro-art" aria-hidden="true">
+              <div class="why-intro-ring"></div>
+              <div class="why-intro-burst">do it weird</div>
+              <img class="why-intro-board-image" src="xqxqxq.jpg" alt="">
+              <div class="why-intro-why-sticker">WHY</div>
+              <div class="why-intro-note">build it to see what is actually doing the work</div>
+            </div>
+          </div>
+        </div>
+        <div class="stamp-stack">
+          <article class="stamp-card current-stamp layer-1" style="--card-rotate:4deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">hacer</span>
+              <span class="chain-arrow" style="--arrow-rotate:-10deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">entender</span>
+              <span class="chain-arrow" style="--arrow-rotate:7deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">aprender</span>
+            </div>
+            <p class="stamp-caption">Building is the shortest path to seeing where the result really comes from.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="slide why argument-slide" data-title="Lock In" data-notes="Third stamped variant: the warning slide. The pasted card should feel confrontational and unavoidable.">
+        <div class="why-copy">
+          <div class="why-intro">
+            <div class="why-intro-copy">
+              <div class="eyebrow">Freedom Through Understanding</div>
+              <h2>Why Build Your Own?</h2>
+            </div>
+            <div class="why-intro-art" aria-hidden="true">
+              <div class="why-intro-ring"></div>
+              <div class="why-intro-burst">do it weird</div>
+              <img class="why-intro-board-image" src="xqxqxq.jpg" alt="">
+              <div class="why-intro-why-sticker">WHY</div>
+              <div class="why-intro-note">build it to see what is actually doing the work</div>
+            </div>
+          </div>
+        </div>
+        <div class="stamp-stack">
+          <article class="stamp-card previous-stamp layer-1" style="--card-rotate:4deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">hacer</span>
+              <span class="chain-arrow" style="--arrow-rotate:-10deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">entender</span>
+              <span class="chain-arrow" style="--arrow-rotate:7deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">aprender</span>
+            </div>
+            <p class="stamp-caption">Building is the shortest path to seeing where the result really comes from.</p>
+          </article>
+          <article class="stamp-card is-orange current-stamp layer-2" style="--card-rotate:5deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">vendor<br>lock-in</span>
+              <span class="chain-arrow" style="--arrow-rotate:6deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">ignorancia</span>
+              <span class="chain-arrow" style="--arrow-rotate:-9deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">press 'F'<br>to pay respect</span>
+            </div>
+            <p class="stamp-caption">If you cannot reason about the harness, you are renting your praxis.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="slide why argument-slide" data-title="Control Flexibility Freedom" data-notes="Fourth stamped variant: the positive mirror image of the lock-in warning.">
+        <div class="why-copy">
+          <div class="why-intro">
+            <div class="why-intro-copy">
+              <div class="eyebrow">Freedom Through Understanding</div>
+              <h2>Why Build Your Own?</h2>
+            </div>
+            <div class="why-intro-art" aria-hidden="true">
+              <div class="why-intro-ring"></div>
+              <div class="why-intro-burst">do it weird</div>
+              <img class="why-intro-board-image" src="xqxqxq.jpg" alt="">
+              <div class="why-intro-why-sticker">WHY</div>
+              <div class="why-intro-note">build it to see what is actually doing the work</div>
+            </div>
+          </div>
+        </div>
+        <div class="stamp-stack">
+          <article class="stamp-card previous-stamp layer-1" style="--card-rotate:4deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">hacer</span>
+              <span class="chain-arrow" style="--arrow-rotate:-10deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">entender</span>
+              <span class="chain-arrow" style="--arrow-rotate:7deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">aprender</span>
+            </div>
+            <p class="stamp-caption">Building is the shortest path to seeing where the result really comes from.</p>
+          </article>
+          <article class="stamp-card previous-stamp is-orange layer-2" style="--card-rotate:5deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">vendor<br>lock-in</span>
+              <span class="chain-arrow" style="--arrow-rotate:6deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">ignorancia</span>
+              <span class="chain-arrow" style="--arrow-rotate:-9deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">press 'F'<br>to pay respect</span>
+            </div>
+            <p class="stamp-caption">If you cannot reason about the harness, you are renting your praxis.</p>
+          </article>
+          <article class="stamp-card is-green current-stamp" style="--card-rotate:-4deg; left:50.5%; top:52%;">
+            <div class="stamp-chain">
+              <span class="chain-card">control</span>
+              <span class="chain-arrow" style="--arrow-rotate:-11deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">flexibility</span>
+              <span class="chain-arrow" style="--arrow-rotate:8deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">freedom</span>
+            </div>
+            <p class="stamp-caption">You can change prompts, tool affordances, loop shape, recovery logic, all of it.</p>
+          </article>
+        </div>
+      </section>
+
+      <section class="slide why argument-slide" data-title="Fun Fun Fun" data-notes="en este momento de inestabilidad, en el que todo cambia cada 3 meses, en el que están puestas en crisis cuestiones fundamentales de nuestra praxis como profesionales. perder la libertad de accion, decision, es un gran punto en contra. necesidad de experimentación. cada uno debería tener su mini laboratorio.">
+        <div class="why-copy">
+          <div class="why-intro">
+            <div class="why-intro-copy">
+              <div class="eyebrow">Freedom Through Understanding</div>
+              <h2>Why Build Your Own?</h2>
+            </div>
+            <div class="why-intro-art" aria-hidden="true">
+              <div class="why-intro-ring"></div>
+              <div class="why-intro-burst">do it weird</div>
+              <img class="why-intro-board-image" src="xqxqxq.jpg" alt="">
+              <div class="why-intro-why-sticker">WHY</div>
+              <div class="why-intro-note">build it to see what is actually doing the work</div>
+            </div>
+          </div>
+        </div>
+        <div class="stamp-stack">
+          <article class="stamp-card previous-stamp layer-1" style="--card-rotate:4deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">hacer</span>
+              <span class="chain-arrow" style="--arrow-rotate:-10deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">entender</span>
+              <span class="chain-arrow" style="--arrow-rotate:7deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">aprender</span>
+            </div>
+            <p class="stamp-caption">Building is the shortest path to seeing where the result really comes from.</p>
+          </article>
+          <article class="stamp-card previous-stamp is-orange layer-2" style="--card-rotate:5deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">vendor<br>lock-in</span>
+              <span class="chain-arrow" style="--arrow-rotate:6deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">ignorancia</span>
+              <span class="chain-arrow" style="--arrow-rotate:-9deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">press 'F'<br>to pay respect</span>
+            </div>
+            <p class="stamp-caption">If you cannot reason about the harness, you are renting your praxis.</p>
+          </article>
+          <article class="stamp-card previous-stamp is-green layer-3" style="--card-rotate:-4deg;">
+            <div class="stamp-chain">
+              <span class="chain-card">control</span>
+              <span class="chain-arrow" style="--arrow-rotate:-11deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">flexibility</span>
+              <span class="chain-arrow" style="--arrow-rotate:8deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card">freedom</span>
+            </div>
+            <p class="stamp-caption">You can change prompts, tool affordances, loop shape, recovery logic, all of it.</p>
+          </article>
+          <article class="stamp-card is-yellow current-stamp" style="--card-rotate:7deg; left:51%; top:54%;">
+            <div class="stamp-chain">
+              <span class="chain-card fun-1">fun</span>
+              <span class="chain-arrow" style="--arrow-rotate:-7deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card fun-2">fun</span>
+              <span class="chain-arrow" style="--arrow-rotate:9deg;" aria-hidden="true">
+                <svg viewBox="0 0 120 52" role="presentation">
+                  <path d="M8 26 C34 10, 58 12, 82 26"></path>
+                  <path d="M72 12 C89 18, 99 24, 112 26"></path>
+                  <path d="M74 40 C88 31, 98 28, 112 26"></path>
+                </svg>
+              </span>
+              <span class="chain-card fun-3">FUN<span class="fun-flame">🔥</span></span>
+            </div>
+          </article>
+        </div>
+      </section>
+
+      <section class="slide pi" data-title="Pi" data-notes="This is a quick reference slide. You can use it as comic relief or as another point in the map of weird small agents.">
+        <div class="layout">
+          <div class="pi-vortex" aria-hidden="true">
+            <div class="pi-ring" style="--size: 18rem; --duration: 12s; --glyph-size: 2.8rem; --opacity: 0.95;">
+              <span class="pi-glyph" style="--angle: 0deg; --glyph-color: #1f1f1f;">π</span>
+              <span class="pi-glyph" style="--angle: 60deg; --glyph-color: #5b5b5b;">π</span>
+              <span class="pi-glyph" style="--angle: 120deg; --glyph-color: #8a8a8a;">π</span>
+              <span class="pi-glyph" style="--angle: 180deg; --glyph-color: #2d2d2d;">π</span>
+              <span class="pi-glyph" style="--angle: 240deg; --glyph-color: #6e6e6e;">π</span>
+              <span class="pi-glyph" style="--angle: 300deg; --glyph-color: #a1a1a1;">π</span>
+            </div>
+            <div class="pi-ring reverse" style="--size: 30rem; --duration: 20s; --glyph-size: 3.6rem; --opacity: 0.82;">
+              <span class="pi-glyph" style="--angle: 12deg; --glyph-color: #141414;">π</span>
+              <span class="pi-glyph" style="--angle: 72deg; --glyph-color: #474747;">π</span>
+              <span class="pi-glyph" style="--angle: 132deg; --glyph-color: #7c7c7c;">π</span>
+              <span class="pi-glyph" style="--angle: 192deg; --glyph-color: #232323;">π</span>
+              <span class="pi-glyph" style="--angle: 252deg; --glyph-color: #5f5f5f;">π</span>
+              <span class="pi-glyph" style="--angle: 312deg; --glyph-color: #9b9b9b;">π</span>
+            </div>
+            <div class="pi-ring" style="--size: 43rem; --duration: 28s; --glyph-size: 4.2rem; --opacity: 0.7;">
+              <span class="pi-glyph" style="--angle: 20deg; --glyph-color: #3b3b3b;">π</span>
+              <span class="pi-glyph" style="--angle: 65deg; --glyph-color: #121212;">π</span>
+              <span class="pi-glyph" style="--angle: 110deg; --glyph-color: #6c6c6c;">π</span>
+              <span class="pi-glyph" style="--angle: 155deg; --glyph-color: #9a9a9a;">π</span>
+              <span class="pi-glyph" style="--angle: 200deg; --glyph-color: #2c2c2c;">π</span>
+              <span class="pi-glyph" style="--angle: 245deg; --glyph-color: #555555;">π</span>
+              <span class="pi-glyph" style="--angle: 290deg; --glyph-color: #838383;">π</span>
+              <span class="pi-glyph" style="--angle: 335deg; --glyph-color: #b1b1b1;">π</span>
+            </div>
+            <div class="pi-ring reverse" style="--size: 58rem; --duration: 36s; --glyph-size: 5rem; --opacity: 0.5;">
+              <span class="pi-glyph" style="--angle: 0deg; --glyph-color: #1c1c1c;">π</span>
+              <span class="pi-glyph" style="--angle: 40deg; --glyph-color: #4d4d4d;">π</span>
+              <span class="pi-glyph" style="--angle: 80deg; --glyph-color: #7f7f7f;">π</span>
+              <span class="pi-glyph" style="--angle: 120deg; --glyph-color: #a8a8a8;">π</span>
+              <span class="pi-glyph" style="--angle: 160deg; --glyph-color: #232323;">π</span>
+              <span class="pi-glyph" style="--angle: 200deg; --glyph-color: #5a5a5a;">π</span>
+              <span class="pi-glyph" style="--angle: 240deg; --glyph-color: #8d8d8d;">π</span>
+              <span class="pi-glyph" style="--angle: 280deg; --glyph-color: #b9b9b9;">π</span>
+              <span class="pi-glyph" style="--angle: 320deg; --glyph-color: #313131;">π</span>
+            </div>
+          </div>
+          <a class="pi-link" href="https://shittycodingagent.ai" target="_blank" rel="noreferrer">shittycodingagent.ai</a>
+        </div>
+      </section>
+
+      <section class="slide conclusion" data-title="Conclusion" data-notes="resultado de hacer y usar Detritus para mi. me da lo mismo cualquier agente / cualquier modelo. por que? porque el workflow que encontré si funciona con detritus -> funciona con cualquier cosa. me sirvió para destilar la esencia de qué funciona con los llms, que no, formar una heurística.">
+        <div class="eyebrow">Conclusion</div>
+        <p class="headline">If it works with Detritus, it usually works with anything.</p>
+        <div class="grid">
+          <section class="manifesto">
+            <strong>What I got out of it</strong>
+            <p>Building and using Detritus distilled a practical heuristic: the workflow matters more than brand allegiance to any particular agent shell.</p>
+            <p>Once you find a sequence that survives a dumb harness and a weaker model, it tends to transfer surprisingly well.</p>
+          </section>
+          <section class="warning">
+            <strong>One last annoyance</strong>
+            <p>Coding agents are still very bad at minimalism. They want to inflate the harness, inflate the code, inflate the answer.</p>
+            <p>That is exactly why making one stupid on purpose is so clarifying.</p>
+          </section>
+        </div>
+        <div class="final-line">Takeaway: fewer illusions, better heuristics, more freedom to experiment.</div>
+      </section>
+    </main>
+
+    <aside class="notes" id="notesPanel" aria-live="polite"></aside>
+    <div class="lightbox" id="lightbox" aria-hidden="true">
+      <div class="lightbox-frame">
+        <button type="button" class="lightbox-close" id="lightboxClose" aria-label="Close image">×</button>
+        <p class="lightbox-title" id="lightboxTitle"></p>
+        <img id="lightboxImage" alt="">
+      </div>
+    </div>
+    <div class="hint">Keys: ← → Space Home End N</div>
+    <div class="progress" aria-hidden="true"><div class="progress-bar" id="progressBar"></div></div>
+  </div>
+
+  <script>
+    const slides = [...document.querySelectorAll('.slide')];
+    const slidesWrap = document.getElementById('slides');
+    const currentIndex = document.getElementById('currentIndex');
+    const totalSlides = document.getElementById('totalSlides');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+    const notesBtn = document.getElementById('notesBtn');
+    const notesPanel = document.getElementById('notesPanel');
+    const sideNav = document.getElementById('sideNav');
+    const progressBar = document.getElementById('progressBar');
+    const lightbox = document.getElementById('lightbox');
+    const lightboxImage = document.getElementById('lightboxImage');
+    const lightboxTitle = document.getElementById('lightboxTitle');
+    const lightboxClose = document.getElementById('lightboxClose');
+    const lightboxLinks = [...document.querySelectorAll('.lightbox-link')];
+
+    let index = 0;
+    let lastWheelAt = 0;
+
+    totalSlides.textContent = String(slides.length);
+
+    slides.forEach((slide, idx) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.className = 'nav-dot';
+      dot.title = `${idx + 1}. ${slide.dataset.title}`;
+      dot.setAttribute('aria-label', `${idx + 1}. ${slide.dataset.title}`);
+      dot.addEventListener('click', () => goTo(idx));
+      sideNav.appendChild(dot);
+    });
+
+    const navDots = [...sideNav.querySelectorAll('.nav-dot')];
+
+    function update(previousIndex = index) {
+      const inStampSequence = slide => slide && (slide.classList.contains('argument-slide') || slide.querySelector('.stamp-sequence-marker'));
+      const isStampSequenceTransition =
+        Math.abs(previousIndex - index) === 1 &&
+        slides[previousIndex] &&
+        inStampSequence(slides[previousIndex]) &&
+        inStampSequence(slides[index]);
+
+      slidesWrap.style.transition = isStampSequenceTransition ? 'none' : 'transform 720ms cubic-bezier(0.22, 1, 0.36, 1)';
+      slidesWrap.style.transform = `translateY(-${index * 100}vh)`;
+      currentIndex.textContent = String(index + 1);
+      progressBar.style.width = `${((index + 1) / slides.length) * 100}%`;
+      navDots.forEach((dot, idx) => dot.classList.toggle('active', idx === index));
+      const note = slides[index].dataset.notes;
+      notesPanel.innerHTML = `<strong>${slides[index].dataset.title}</strong><p>${note}</p>`;
+      history.replaceState(null, '', `#slide-${index + 1}`);
+
+      const currentStamps = slides[index].querySelectorAll('.current-stamp');
+      currentStamps.forEach(card => {
+        card.classList.remove('current-stamp');
+        void card.offsetWidth;
+        card.classList.add('current-stamp');
+      });
+    }
+
+    function goTo(nextIndex) {
+      const previousIndex = index;
+      index = Math.max(0, Math.min(slides.length - 1, nextIndex));
+      update(previousIndex);
+    }
+
+    function step(delta) {
+      goTo(index + delta);
+    }
+
+    prevBtn.addEventListener('click', () => step(-1));
+    nextBtn.addEventListener('click', () => step(1));
+    notesBtn.addEventListener('click', () => notesPanel.classList.toggle('show'));
+
+    function openLightbox(src, title) {
+      lightboxImage.src = src;
+      lightboxImage.alt = title;
+      lightboxTitle.textContent = title;
+      const tilts = ['-3.2deg', '-1.4deg', '2.1deg', '1.2deg'];
+      const tilt = tilts[Math.floor(Math.random() * tilts.length)];
+      lightbox.querySelector('.lightbox-frame').style.setProperty('--lightbox-tilt', tilt);
+      lightbox.classList.add('show');
+      lightbox.setAttribute('aria-hidden', 'false');
+    }
+
+    function closeLightbox() {
+      lightbox.classList.remove('show');
+      lightbox.setAttribute('aria-hidden', 'true');
+      lightboxImage.removeAttribute('src');
+    }
+
+    lightboxLinks.forEach(link => {
+      link.addEventListener('click', event => {
+        event.preventDefault();
+        openLightbox(link.getAttribute('href'), link.dataset.title || link.textContent.trim());
+      });
+    });
+
+    lightboxClose.addEventListener('click', closeLightbox);
+    lightbox.addEventListener('click', event => {
+      if (event.target === lightbox) closeLightbox();
+    });
+
+    window.addEventListener('keydown', event => {
+      if (event.key === 'Escape' && lightbox.classList.contains('show')) {
+        closeLightbox();
+        return;
+      }
+      if (event.target.closest('a, button')) return;
+      if (event.key === 'ArrowRight' || event.key === 'PageDown' || event.key === ' ') {
+        event.preventDefault();
+        step(1);
+      } else if (event.key === 'ArrowLeft' || event.key === 'PageUp') {
+        event.preventDefault();
+        step(-1);
+      } else if (event.key === 'Home') {
+        event.preventDefault();
+        goTo(0);
+      } else if (event.key === 'End') {
+        event.preventDefault();
+        goTo(slides.length - 1);
+      } else if (event.key.toLowerCase() === 'n') {
+        notesPanel.classList.toggle('show');
+      }
+    });
+
+    window.addEventListener('wheel', event => {
+      const now = Date.now();
+      if (Math.abs(event.deltaY) < 25 || now - lastWheelAt < 700) return;
+      lastWheelAt = now;
+      step(event.deltaY > 0 ? 1 : -1);
+    }, { passive: true });
+
+    const hashMatch = window.location.hash.match(/slide-(\d+)/);
+    if (hashMatch) {
+      goTo(Number(hashMatch[1]) - 1);
+    } else {
+      update();
+    }
+  </script>
+</body>
+</html>

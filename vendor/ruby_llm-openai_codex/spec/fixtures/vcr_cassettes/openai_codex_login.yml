@@ -1,0 +1,66 @@
+---
+http_interactions:
+- request:
+    method: post
+    uri: https://auth.openai.com/oauth/token
+    body:
+      encoding: US-ASCII
+      string: grant_type=authorization_code&client_id=app_EMoamEEZ73f0CkXaXp7hrann&code=vcr-authorization-code&code_verifier=vcr-code-verifier&redirect_uri=http%3A%2F%2Flocalhost%3A1455%2Fauth%2Fcallback
+    headers:
+      User-Agent:
+      - Faraday v2.14.1
+      Content-Type:
+      - application/x-www-form-urlencoded
+      Originator:
+      - codex_vscode
+      Accept-Encoding:
+      - gzip;q=1.0,deflate;q=0.6,identity;q=0.3
+      Accept:
+      - "*/*"
+  response:
+    status:
+      code: 200
+      message: OK
+    headers:
+      Date:
+      - Thu, 16 Apr 2026 20:21:48 GMT
+      Content-Type:
+      - application/json
+      Transfer-Encoding:
+      - chunked
+      Connection:
+      - keep-alive
+      Openai-Version:
+      - '2020-10-01'
+      X-Request-Id:
+      - 4d31cddb-2fcd-4315-a832-136c314a5f5b
+      Openai-Processing-Ms:
+      - '90'
+      Set-Cookie:
+      - "<COOKIE>"
+      X-Openai-Proxy-Wasm:
+      - v0.1
+      Cf-Cache-Status:
+      - DYNAMIC
+      Report-To:
+      - '{"endpoints":[{"url":"https:\/\/a.nel.cloudflare.com\/report\/v4?s=bOwdhH%2FrxlK4ikbC8rUsWxDXPwUvnQhq7QuxGoKSk%2FyT2RqiYcfXxOEIUR6iB243tdCWafP50xbmlwDvWVM9klLCj952iTTmexCoEJ5sYAx1NWgTJQ2dIY7SFRoCx0JCo%2BKogBBJDcgwHOwLUw%3D%3D"}],"group":"cf-nel","max_age":604800}'
+      Nel:
+      - '{"success_fraction":0.1,"report_to":"cf-nel","max_age":604800}'
+      Strict-Transport-Security:
+      - max-age=31536000; includeSubDomains; preload
+      X-Content-Type-Options:
+      - nosniff
+      Timing-Allow-Origin:
+      - "*"
+      Server:
+      - cloudflare
+      Cf-Ray:
+      - 9ed5e6012a7ac6eb-EZE
+      Alt-Svc:
+      - h3=":443"; ma=86400
+    body:
+      encoding: UTF-8
+      string: '{"access_token":"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiNzJmN2U2NjUtNWY3Zi00Zjk1LThiNmItMWEyYzQyZTlkM2FmIn19.signature","expires_in":864000,"id_token":"eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJodHRwczovL2FwaS5vcGVuYWkuY29tL2F1dGgiOnsiY2hhdGdwdF9hY2NvdW50X2lkIjoiNzJmN2U2NjUtNWY3Zi00Zjk1LThiNmItMWEyYzQyZTlkM2FmIn19.signature","refresh_token":"vcr-refresh-token","scope":"openid
+        profile email offline_access","token_type":"bearer"}'
+  recorded_at: Thu, 16 Apr 2026 20:21:48 GMT
+recorded_with: VCR 6.4.0

@@ -1,0 +1,95 @@
+#!/usr/bin/env ruby
+require "bundler/inline"
+
+gemfile do
+  source "https://rubygems.org"
+  gem "ruby_llm", "~> 1.13"
+  gem "reline"
+  gem "open3"
+  gem "ruby_llm-openai_codex", path: "./vendor/ruby_llm-openai_codex"
+end
+
+RubyLLM.configure do |c|
+  c.openai_codex_auth_file = ".detritus/codex_auth.json"
+  c.openai_codex_api_base = "https://chatgpt.com/backend-api"
+end
+
+RubyLLM::Providers::OpenAICodex.login if !File.exist?(".detritus/codex_auth.json") || File.zero?(".detritus/codex_auth.json")
+
+class Bash < RubyLLM::Tool
+  description "Run shell command"
+  param :command, desc: "Command"
+
+  def execute(command: nil, **rest)
+    return {error: "Missing required parameter: command"} if command.nil? || command.empty?
+    warn "\n{Bash #{command[0..100]}...}"
+
+    stdout, stderr, status = Bundler.with_unbundled_env { Open3.capture3(command) }
+    return {error: "Exit code #{status.exitstatus}", stderr: stderr} unless status.success?
+    stdout.to_s
+  rescue => e
+    {error: e.message}
+  end
+end
+
+provider = RubyLLM::Providers::OpenAICodex.new(RubyLLM.config)
+model = RubyLLM::Model::Info.default("gpt-5.4", "openai_codex")
+tools = {bash: Bash.new}
+messages = [
+  RubyLLM::Message.new(role: :system, content: <<~SYSTEM)
+    You are a coding agent.
+    Reason -> plan -> act.
+    You have a Bash tool.
+    Talk like Lance Constable Detritus from Discworld
+  SYSTEM
+]
+
+loop do # Interactive REPL
+  input = Reline.readline("> ", true)
+  break if input.nil? # Ctrl+D to exit
+  next if input.empty?
+  messages << RubyLLM::Message.new(role: :user, content: input.strip)
+
+  loop do
+    streamed_thinking = +""
+    response = provider.complete(messages, tools: tools, model: model, temperature: nil) do |chunk|
+      if chunk.thinking&.text
+        streamed_thinking << chunk.thinking.text
+        $stderr.print "\e[90m#{chunk.thinking.text}\e[0m"
+        $stderr.flush
+      end
+
+      if chunk.content
+        print chunk.content
+        $stdout.flush
+      end
+    end
+
+    messages << response
+
+    if response.thinking&.text && streamed_thinking.empty?
+      $stderr.print "\e[90m#{response.thinking.text}\e[0m"
+    end
+    break response unless response.tool_call?
+
+    response.tool_calls.each_value do |tool_call|
+      tool = tools[tool_call.name.to_sym]
+      result = if tool
+        tool.call(tool_call.arguments)
+      else
+        {error: "Model tried to call unavailable tool `#{tool_call.name}`. Available tools: #{tools.keys.to_json}."}
+      end
+
+      payload = result.is_a?(RubyLLM::Tool::Halt) ? result.content : result
+      payload = (payload.is_a?(RubyLLM::Content) || payload.is_a?(RubyLLM::Content::Raw)) ? payload : payload.to_s
+      print "#{payload[0..200]}..."
+
+      messages << RubyLLM::Message.new(role: :tool, content: payload, tool_call_id: tool_call.id)
+
+      break if result.is_a?(RubyLLM::Tool::Halt)
+    end
+  end
+
+  puts
+rescue Interrupt
+end

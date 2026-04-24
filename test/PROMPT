@@ -1,0 +1,3 @@
+Make a forth interpreter and livecoding environment that renders and animates things on a canvas in a single html file
+add a few examples with interesting visual effects
+test everything works with playwright-cli
